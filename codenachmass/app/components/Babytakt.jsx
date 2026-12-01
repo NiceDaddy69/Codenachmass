@@ -48,7 +48,7 @@ const SCENARIOS = [
   { t: "Wacht nachts oft auf", steps: [
     ["Erst hinhören", "Babys sind im Schlaf oft laut: Seufzen, Grunzen, kurzes Quengeln. Hör einen Moment hin, ob dein Baby wirklich wach ist."],
     ["Hunger ist erlaubt", "Nächtliches Trinken ist im ersten Jahr normal, besonders in Wachstumsschüben. Füttern ist kein Fehler."],
-    ["Temperatur prüfen", "Nacken fühlen: Ist er verschwitzt, ist es zu warm. Ideal sind etwa 16–18 °C im Schlafzimmer."],
+    ["Temperatur prüfen", "Nacken fühlen: Ist er verschwitzt, ist es zu warm. Im Schlafzimmer lieber kühl als zu warm, etwa 16–20 °C."],
     ["Zähne oder Entwicklungsschub?", "Rote Wangen, viel Sabbern, neue Fähigkeiten wie Drehen oder Krabbeln? Das kann den Schlaf ein paar Nächte stören."],
     ["Ruhig und dunkel bleiben", "Kein helles Licht, wenig reden, kein Spielen. Trösten, wickeln, füttern – alles leise und liebevoll."],
     ["Schichten teilen", "Wechselt euch ab, damit jeder ein paar Stunden am Stück schläft. In der Stillzeit bringst du das Baby und übernimmst danach."],
@@ -63,7 +63,7 @@ const SCENARIOS = [
     ["Hilfe holen", "Hebamme, Kinderarztpraxis oder eine Schreibabyambulanz helfen weiter. Bei Fieber, Trinkschwäche oder Teilnahmslosigkeit sofort ärztlich abklären lassen – nachts unter 116 117, im Notfall 112."],
   ] },
 ];
-const SAFE = ["Immer in Rückenlage schlafen legen", "Nah bei euch: eigenes Bett oder Beistellbett im Elternschlafzimmer", "Schlafsack statt Decke, kein Kissen, kein Nestchen", "Rauchfreie Umgebung", "Raumtemperatur etwa 16–18 °C"];
+const SAFE = ["Immer in Rückenlage schlafen legen", "Nah bei euch: eigenes Bett oder Beistellbett im Elternschlafzimmer", "Schlafsack statt Decke, kein Kissen, kein Nestchen", "Rauchfreie Umgebung", "Eher kühl schlafen: etwa 16–20 °C, lieber kühler als zu warm"];
 
 // c = Kategorie, a = Altersgruppen (Index in AGES), für die der Tipp passt
 const CATS = [["alle", "Alle"], ["ein", "Einschlafen"], ["nacht", "Nachts"], ["tag", "Tagsüber"], ["essen", "Essen"], ["papa", "Für Papa"]];
@@ -120,26 +120,31 @@ const tipByTitle = (t) => TIPS.find((x) => x.t === t);
 
 const FEED = { L: "Stillen links", R: "Stillen rechts", F: "Fläschchen", B: "Beikost" };
 const FOODS = ["Karotte", "Pastinake", "Kürbis", "Kartoffel", "Banane", "Apfel", "Hirse", "Haferbrei"];
-const DIAPER = { nass: "Windel nass", voll: "Windel voll", beides: "Windel nass + voll" };
+const DIAPER = { nass: "Pipi", voll: "Kaka", beides: "Pipi + Kaka" };
 const WHO = { papa: "Papa", mama: "Mama", beide: "Beide" };
 const TODO_GROUPS = [["heute", "Heute & täglich"], ["woche", "Diese Woche"], ["irgendwann", "Später"]];
 const TODO_SUGGEST = [["Vitamin D geben", true], ["Fläschchen auskochen", true], ["Windeln nachkaufen", false], ["Pre-Milch kaufen", false], ["Kinderarzt-Termin vereinbaren", false], ["Wäsche waschen", false], ["Einkaufen", false], ["Zeit für dich einplanen", false]];
 
 const THEMES = {
-  schlaf: { c: "#4655A8", d: "#283171", s: "#EEF0FA" },
-  essen: { c: "#DE6249", d: "#A6402B", s: "#FDEFEB" },
-  tipps: { c: "#1F8576", d: "#135C53", s: "#E6F4F1" },
-  sos: { c: "#D97F26", d: "#9C5812", s: "#FCF1E3" },
-  todo: { c: "#C2416B", d: "#8C2A4C", s: "#FCEEF3" },
-  baby: { c: "#9153AD", d: "#603479", s: "#F4ECF8" },
+  schlaf: { c: "#B9C1F0", s: "#F1F3FD", t: "#3B4380" },
+  essen: { c: "#F8C6B4", s: "#FFF3EE", t: "#8A4430" },
+  todo: { c: "#F5BFD2", s: "#FFF1F6", t: "#8C3C5C" },
+  tipps: { c: "#B4E1D2", s: "#EEF9F5", t: "#2A6B58" },
+  sos: { c: "#F9D3A6", s: "#FFF7EC", t: "#86531C" },
+  baby: { c: "#D5C6EE", s: "#F7F2FC", t: "#5E4687" },
 };
+const ICON_MOON = <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>;
+const ICON_SUN = <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" /></svg>;
+const ICON_DROP = <path d="M12 3.5c3.2 4.2 6 7.4 6 10.6a6 6 0 0 1-12 0c0-3.2 2.8-6.4 6-10.6z" />;
+const ICON_BOTTLE = <path d="M10 2h4M10.5 2v3L8.5 8v12a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2V8l-2-3V2M8.5 12h7M8.5 16h7" />;
+const ICON_SPOON = <path d="M12 3c2.2 0 4 2 4 4.8 0 2.3-1.4 4-3 4.5V21h-2v-8.7c-1.6-.5-3-2.2-3-4.5C8 5 9.8 3 12 3z" />;
+const ICON_DIAPER = <path d="M3.5 7h17v3.5a8.5 8.5 0 0 1-17 0V7zM8 7v3M16 7v3" />;
 const NAV = [
   ["schlaf", "Schlaf", <path key="m" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />],
   ["essen", "Essen", <path key="b" d="M10 2h4M10.5 2v3L8.5 8v12a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2V8l-2-3V2M8.5 12h7M8.5 16h7" />],
   ["todo", "To-dos", <path key="d" d="M10 6h10M10 12h10M10 18h10M3.5 6l1.3 1.3L7.5 4.6M3.5 12l1.3 1.3 2.7-2.7M3.5 18l1.3 1.3 2.7-2.7" />],
   ["tipps", "Tipps", <path key="t" d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" />],
   ["sos", "SOS", <g key="s"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" /><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9" /></g>],
-  ["baby", "Baby", <path key="h" d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" />],
 ];
 
 // ---------------------------------------------------------------- Hilfsfunktionen
@@ -261,7 +266,15 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [routineOpen, setRoutineOpen] = useState(false);
   const [done, setDone] = useState({});
   const [nowTipOpen, setNowTipOpen] = useState(false);
-  const [mode, setMode] = useState("still");
+  const [mode, setMode] = useState(null);
+  const [sleepLog, setSleepLog] = useState(false);
+  const [feedLog, setFeedLog] = useState(false);
+  const [todoOpts, setTodoOpts] = useState(false);
+  const [todoIdeas, setTodoIdeas] = useState(false);
+  const [todoEdit, setTodoEdit] = useState(false);
+  const [todoDone, setTodoDone] = useState(false);
+  const [nightPref, setNightPref] = useState("auto"); // "auto" | "aus"
+  const [nightManual, setNightManual] = useState(null); // null = automatisch, true/false = von Hand
   const [ml, setMl] = useState(120);
   const [food, setFood] = useState(2);
   const [gram, setGram] = useState(50);
@@ -308,6 +321,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
       setSleeps(v.sleeps); setSleepStart(v.sleepStart ?? null); setFeeds(v.feeds || []); setDiapers(v.diapers || []);
       setFeedRun(v.feedRun ?? null); setFav(v.fav || {}); setDone(v.done || {}); setIsSample(!!v.isSample);
       setTodos(Array.isArray(v.todos) ? v.todos : sampleTodos(t));
+      if (v.nightPref) setNightPref(v.nightPref);
     } else fillSample(t);
     setNow(t); setReady(true);
     if (fullscreen) {
@@ -320,8 +334,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   // Jede Änderung sofort auf dem Gerät sichern
   useEffect(() => {
     if (!ready) return;
-    setPersist(store({ baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos }));
-  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos]);
+    setPersist(store({ baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, nightPref }));
+  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, nightPref]);
   const resetTo = (kind) => {
     wipe();
     if (kind === "leer") {
@@ -500,739 +514,700 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     `Schlaf: Ø ${num(avgTotal)} Std pro Tag, davon Ø ${num(avgDay)} Std tagsüber. Abends eingeschlafen Ø ${avgBed ? clock(avgBed) : "–"} Uhr, längste Phase nachts Ø ${hm(avgLong)}.`,
     `Mahlzeiten: Ø ${num(feedsPerDay)} Milchmahlzeiten pro Tag, tagsüber etwa alle ${hm(avgInt)}. Stillen links ${sideL} % / rechts ${100 - sideL} %${bottleAvg ? `, Fläschchen Ø ${Math.round(bottleAvg)} ml` : ""}.`,
     `Beikost: ${Object.keys(tried).length ? Object.entries(tried).map(([f, t]) => `${f} (seit ${dateDE(t)})`).join(", ") : "noch nicht begonnen"}.`,
-    `Windeln: Ø ${num(wetAvg)} nasse Windeln pro Tag.`,
+    `Windeln: Ø ${num(wetAvg)} Pipi-Windeln pro Tag.`,
   ].join("\n") : "";
   const copyReport = async () => {
     try { await navigator.clipboard.writeText(report); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (e) { /* Kopieren nicht erlaubt */ }
   };
 
   const Badge = ({ who }) => (who ? <span className={`bt-who ${who}`} title={who === "papa" ? "Papa" : "Mama"}>{who === "papa" ? "P" : "M"}</span> : null);
+  const Icon = ({ d, size = 22 }) => (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+  );
+
+  // ---------- Nachtmodus
+  const hourNow = now ? new Date(now).getHours() : 12;
+  const nightHours = hourNow >= 20 || hourNow < 6;
+  const nightOn = !!now && tab !== "baby" && (nightManual !== null ? nightManual : nightPref === "auto" && nightHours);
+  const sinceFeed = lastFeed ? now - lastFeed.t - lastFeed.d : null;
+  const quickBottle = () => { saveBottle(); };
+
+  const SleepButton = ({ big }) => (sleepStart
+    ? <button className={"bt-act" + (big ? " big" : "")} onClick={stopSleep}>{ICON_SUN} Aufgewacht</button>
+    : <button className={"bt-act" + (big ? " big" : "")} onClick={() => setSleepStart(Date.now())}>{ICON_MOON} Eingeschlafen</button>);
 
   return (
-    <div className={"bt" + (fullscreen ? " full" : "")} style={{ "--c": T.c, "--d": T.d, "--s": T.s }}>
+    <div className={"bt" + (fullscreen ? " full" : "") + (nightOn ? " night" : "")} style={{ "--c": T.c, "--s": T.s, "--t": T.t }}>
       {splash !== "off" && (
         <div className={"bt-splash" + (splash === "out" ? " out" : "")} onClick={() => setSplash("out")} role="presentation">
           <div className="bt-splash-in">
             <span className="bt-splash-ring" aria-hidden="true" />
             <span className="bt-splash-logo"><BabytaktLogo size={104} /></span>
             <strong className="bt-splash-name">Babytakt</strong>
-            <span className={"bt-splash-by" + (byText ? "" : " none")}>{byText || "\u00a0"}</span>
+            <span className={"bt-splash-by" + (byText ? "" : " none")}>{byText || " "}</span>
           </div>
         </div>
       )}
-      <div className="bt-top">
-        <div className="bt-brand">
-          <span className="bt-mark"><BabytaktLogo size={34} /></span>
-          <span className="bt-logo">Babytakt</span>
-          <span className="bt-by">{byText || "\u00a0"}</span>
-        </div>
-        {now && <button className="bt-chip" onClick={() => go("baby")}>{babyName} · {ageText}</button>}
-      </div>
 
-      <div className="bt-body" id="bt-body">
-        {!now && tab !== "tipps" && tab !== "sos" && <p className="bt-hint">Wird geladen …</p>}
-
-        {/* ======================= SCHLAF ======================= */}
-        {now && tab === "schlaf" && (
-          <>
-            <div className={"bt-card" + (sleepStart ? " dark" : "")}>
-              <span className="bt-lbl">{sleepStart ? `Schläft seit ${clock(sleepStart)}` : lastEnd ? `Wach seit ${clock(lastEnd)}` : "Bereit"}</span>
-              <strong className="bt-big">{sleepStart ? stopwatch(now - sleepStart) : lastEnd ? hm(now - lastEnd) : "–"}</strong>
-              {sleepStart
-                ? <button className="bt-act light" onClick={stopSleep}>☀ Aufgewacht</button>
-                : <button className="bt-act" onClick={() => setSleepStart(Date.now())}>☾ Schlaf starten</button>}
+      {/* ======================= NACHTMODUS ======================= */}
+      {nightOn && (
+        <div className="bt-night">
+          <div className="bt-ntop">
+            <BabytaktLogo size={30} />
+            <div className="bt-ntitle"><strong>Nachtmodus</strong><span>{clock(now)} Uhr{byText ? ` · ${byText}` : ""}</span></div>
+            <button className="bt-nday" onClick={() => setNightManual(false)}>{ICON_SUN} Tag</button>
+          </div>
+          <div className="bt-nbody">
+            <div className="bt-ncard">
+              <span className="bt-nlbl">{sleepStart ? `${babyName} schläft seit ${clock(sleepStart)}` : lastEnd ? `${babyName} ist wach seit ${clock(lastEnd)}` : "Schlaf"}</span>
+              <strong className="bt-nbig">{sleepStart ? stopwatch(now - sleepStart) : lastEnd ? hm(now - lastEnd) : "–"}</strong>
+              <SleepButton big />
             </div>
 
-            <div className={"bt-hintbox " + hint.c}>
-              <strong>{hint.t}</strong>
-              <p>{hint.x}</p>
-              {forecast && (
-                <div className="bt-fc"><span>{forecast.l}</span><b>{forecast.v}</b><em>{forecast.s}</em></div>
-              )}
-            </div>
-
-            {NT && (
-              <div className="bt-nowtip">
-                <div className="bt-nowtop">
-                  <span className="bt-cap">Tipp für jetzt</span>
-                  <button className={"bt-heart" + (fav[NT.t] ? " on" : "")} onClick={() => toggleFav(NT.t)} aria-label="Tipp merken" aria-pressed={!!fav[NT.t]}>♥</button>
-                </div>
-                <button className="bt-nowmain" onClick={() => setNowTipOpen((o) => !o)} aria-expanded={nowTipOpen}>
-                  <strong>{NT.t}</strong><em>{NT.s}</em>
-                </button>
-                {nowTipOpen && <p className="bt-tiptxt">{NT.x}</p>}
-                <button className="bt-link" onClick={() => { setCat("ein"); go("tipps"); }}>Alle Schlaf-Tipps →</button>
-              </div>
-            )}
-
-            <div className="bt-kpis">
-              <div><strong>{num(sleep24 / HOUR)} Std</strong><span>Schlaf (24 Std)</span></div>
-              <div><strong>{naps24}</strong><span>Schläfchen</span></div>
-              <div><strong>{hm(longest24)}</strong><span>längste Phase</span></div>
-            </div>
-
-            <span className="bt-cap sp">Eure Woche</span>
-            <div className="bt-week" aria-label="Schlaf pro Tag der letzten Woche">
-              {week.map((w) => (
-                <div className={"bt-wk" + (w.today ? " today" : "")} key={w.l}>
-                  <span className="bt-wv">{num(w.night + w.day)}</span>
-                  <div className="bt-wb">
-                    <div className="day" style={{ height: Math.round((w.day / maxH) * 84) }} />
-                    <div className="night" style={{ height: Math.round((w.night / maxH) * 84) }} />
-                  </div>
-                  <span className="bt-wl">{w.l}</span>
-                </div>
-              ))}
-            </div>
-            <div className="bt-legend"><span><i className="night" /> Nacht</span><span><i className="day" /> Tag</span><span>Heute: bis jetzt</span></div>
-            <div className="bt-insights">
-              <div><span>Ø Schlaf pro Tag</span><b>{num(avgTotal)} Std</b></div>
-              <div><span>Ø abends eingeschlafen</span><b>{avgBed ? `${clock(avgBed)} Uhr` : "–"}</b></div>
-              <div><span>Ø längste Phase nachts</span><b>{hm(avgLong)}</b></div>
-              <div><span>Ø Länge der Schläfchen</span><b>{Math.round(avgNap)} Min</b></div>
-            </div>
-            <p className="bt-hint small">Typisch mit {ageDat}: {A.ges} Schlaf pro Tag. Jedes Baby ist anders.</p>
-
-            <div className="bt-listhead">
-              <span className="bt-cap">Letzte 24 Stunden</span>
-              <button className="bt-link" onClick={() => setAddOpen((o) => !o)}>{addOpen ? "Abbrechen" : "+ Nachtragen"}</button>
-            </div>
-            {addOpen && (
-              <div className="bt-add">
-                <label>Eingeschlafen<input type="time" value={addS} onChange={(e) => setAddS(e.target.value)} /></label>
-                <label>Aufgewacht<input type="time" value={addE} onChange={(e) => setAddE(e.target.value)} /></label>
-                <button className="bt-act small" disabled={!addOk} onClick={saveAdd}>{addOk ? `Speichern · ${dur(addEnd - addStart)}` : "Aufwachzeit liegt in der Zukunft"}</button>
-              </div>
-            )}
-            {sleepStart && (
-              <div className="bt-row live"><span className="bt-rt">{clock(sleepStart)} – jetzt</span><span className="bt-rw">läuft · {dur(now - sleepStart)}</span></div>
-            )}
-            {sleepList.map((x) => (
-              <div className="bt-row" key={x.id}>
-                <span className="bt-rt">{clock(x.s)} – {clock(x.e)}</span>
-                <span className="bt-rw">{isNight(x.s) ? "Nacht" : "Schläfchen"} · {dur(x.e - x.s)}</span>
-                <Badge who={x.by} />
-                <button className="bt-del" onClick={() => setSleeps((s) => s.filter((i) => i.id !== x.id))} aria-label="Eintrag löschen">×</button>
-              </div>
-            ))}
-
-            <button className="bt-fold" onClick={() => setRoutineOpen((o) => !o)} aria-expanded={routineOpen}>
-              Abendroutine · {rDone} von {ROUTINE.length} <span>{routineOpen ? "–" : "+"}</span>
-            </button>
-            {routineOpen && ROUTINE.map(([s, d]) => (
-              <label className={"bt-item" + (done[s] ? " done" : "")} key={s}>
-                <input type="checkbox" checked={!!done[s]} onChange={() => setDone((x) => ({ ...x, [s]: !x[s] }))} />
-                <span><strong>{s}</strong><em>{d}</em></span>
-              </label>
-            ))}
-            {routineOpen && rDone === ROUTINE.length && <p className="bt-yay">Geschafft. Gute Nacht euch allen!</p>}
-          </>
-        )}
-
-        {/* ======================= ESSEN ======================= */}
-        {now && tab === "essen" && (
-          <>
-            <div className={"bt-card" + (feedRun ? " dark" : "")}>
+            <div className="bt-ncard">
               {feedRun ? (
                 <>
-                  <span className="bt-lbl">{FEED[feedRun.k]} seit {clock(feedRun.start)}</span>
-                  <strong className="bt-big">{stopwatch(now - feedRun.start)}</strong>
+                  <span className="bt-nlbl">{feedRun.k === "L" ? "Stillt links" : "Stillt rechts"} seit {clock(feedRun.start)}</span>
+                  <strong className="bt-nbig">{stopwatch(now - feedRun.start)}</strong>
                   <div className="bt-two">
-                    <button className="bt-act light" onClick={() => startStill(feedRun.k === "L" ? "R" : "L")}>Seite wechseln</button>
-                    <button className="bt-act light" onClick={stopStill}>Fertig</button>
+                    <button className="bt-act soft big" onClick={() => startStill(feedRun.k === "L" ? "R" : "L")}>Seite wechseln</button>
+                    <button className="bt-act big" onClick={stopStill}>Fertig</button>
                   </div>
                 </>
               ) : (
                 <>
-                  <span className="bt-lbl">Letzte Milchmahlzeit</span>
-                  <strong className="bt-big">{lastFeed ? (now - lastFeed.t - lastFeed.d < MIN ? "gerade eben" : `vor ${hm(now - lastFeed.t - lastFeed.d)}`) : "–"}</strong>
-                  <span className="bt-sub">{lastFeed ? `${FEED[lastFeed.k]} · ${feedText(lastFeed)} · ${clock(lastFeed.t)} Uhr` : "Noch nichts eingetragen"}</span>
+                  <span className="bt-nlbl">{lastFeed ? `Zuletzt getrunken vor ${hm(sinceFeed)}` : "Trinken"}{nextSide ? ` · jetzt ${nextSide}` : ""}</span>
+                  <div className="bt-two">
+                    <button className={"bt-act big" + (nextSide === "links" ? "" : " soft")} onClick={() => startStill("L")}>Stillen links</button>
+                    <button className={"bt-act big" + (nextSide === "rechts" ? "" : " soft")} onClick={() => startStill("R")}>Stillen rechts</button>
+                  </div>
+                  <button className="bt-act soft big" onClick={quickBottle}>Fläschchen · {ml} ml</button>
                 </>
               )}
             </div>
 
-            <div className="bt-hintbox calm">
-              <strong>{avgInt ? `${babyName} trinkt tagsüber etwa alle ${hm(avgInt)}.` : "Nach Bedarf füttern"}</strong>
-              <p>{A.feed}</p>
-              <button className="bt-link" onClick={() => { setCat("essen"); go("tipps"); }}>Tipps rund ums Essen →</button>
+            <div className="bt-ncard">
+              <span className="bt-nlbl">Windel</span>
+              <div className="bt-three">
+                <button className="bt-act soft big" onClick={() => saveDiaper("nass")}>Pipi</button>
+                <button className="bt-act soft big" onClick={() => saveDiaper("voll")}>Kaka</button>
+                <button className="bt-act soft big" onClick={() => saveDiaper("beides")}>Beides</button>
+              </div>
             </div>
 
-            <div className="bt-seg" role="tablist">
-              {[["still", "Stillen"], ["flasche", "Fläschchen"], ["brei", "Beikost"], ["windel", "Windel"]].map(([k, l]) => (
-                <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? "on" : ""} onClick={() => setMode(k)}>{l}</button>
-              ))}
-            </div>
+            {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
+            <button className="bt-nsos" onClick={() => { setNightManual(false); go("sos"); }}>Baby beruhigt sich nicht? Zur Soforthilfe →</button>
+          </div>
+        </div>
+      )}
 
-            {mode === "still" && (
-              <div className="bt-panel">
-                {nextSide && <p className="bt-side">Nächstes Mal mit <strong>{nextSide}</strong> beginnen</p>}
-                <div className="bt-two">
-                  <button className="bt-act" disabled={feedRun?.k === "L"} onClick={() => startStill("L")}>Links starten</button>
-                  <button className="bt-act" disabled={feedRun?.k === "R"} onClick={() => startStill("R")}>Rechts starten</button>
+      {!nightOn && (
+        <>
+          <div className="bt-top">
+            <div className="bt-brand">
+              <span className="bt-mark"><BabytaktLogo size={34} /></span>
+              <span className="bt-logo">Babytakt</span>
+              <span className="bt-by">{byText || " "}</span>
+            </div>
+            <div className="bt-topr">
+              {now && <button className="bt-moon" onClick={() => setNightManual(true)} aria-label="Nachtmodus einschalten">{ICON_MOON}</button>}
+              {now && <button className="bt-chip" onClick={() => go("baby")}>{babyName} · {ageText}</button>}
+            </div>
+          </div>
+
+          <div className="bt-body" id="bt-body">
+            {!now && tab !== "tipps" && tab !== "sos" && <p className="bt-hint">Wird geladen …</p>}
+
+            {/* ======================= SCHLAF ======================= */}
+            {now && tab === "schlaf" && (
+              <>
+                <div className="bt-card">
+                  <span className="bt-lbl">{sleepStart ? `Schläft seit ${clock(sleepStart)}` : lastEnd ? `Wach seit ${clock(lastEnd)}` : "Bereit"}</span>
+                  <strong className="bt-big">{sleepStart ? stopwatch(now - sleepStart) : lastEnd ? hm(now - lastEnd) : "–"}</strong>
+                  <SleepButton />
                 </div>
-                <p className="bt-hint small">Diese Woche: links {sideL} % · rechts {100 - sideL} %</p>
-              </div>
-            )}
-            {mode === "flasche" && (
-              <div className="bt-panel">
-                <div className="bt-presets">
-                  {[90, 120, 150, 180].map((v) => <button key={v} className={ml === v ? "on" : ""} onClick={() => setMl(v)}>{v} ml</button>)}
+
+                <div className={"bt-info " + hint.c}>
+                  <strong>{hint.t}</strong>
+                  <p>{forecast ? `${forecast.l}: ${forecast.v}` : hint.x}</p>
+                  {NT && (
+                    <button className="bt-tipline" onClick={() => setNowTipOpen((o) => !o)} aria-expanded={nowTipOpen}>
+                      <span>Tipp: {NT.t}</span><b>{nowTipOpen ? "–" : "+"}</b>
+                    </button>
+                  )}
+                  {NT && nowTipOpen && <p className="bt-tiptxt">{NT.x}</p>}
                 </div>
-                <div className="bt-steprow">
-                  <span>Menge</span>
-                  <div className="bt-stepper">
-                    <button onClick={() => setMl((m) => Math.max(10, m - 10))} aria-label="10 ml weniger">–</button>
-                    <output>{ml} ml</output>
-                    <button onClick={() => setMl((m) => Math.min(300, m + 10))} aria-label="10 ml mehr">+</button>
-                  </div>
+
+                <div className="bt-kpis">
+                  <div><strong>{num(sleep24 / HOUR)} Std</strong><span>letzte 24 Std</span></div>
+                  <div><strong>{num(avgTotal)} Std</strong><span>Ø pro Tag</span></div>
+                  <div><strong>{avgBed ? clock(avgBed) : "–"}</strong><span>abends Ø</span></div>
                 </div>
-                <button className="bt-act" onClick={saveBottle}>Fläschchen speichern</button>
-                {bottleAvg > 0 && <p className="bt-hint small">Diese Woche im Schnitt {Math.round(bottleAvg)} ml pro Fläschchen.</p>}
-              </div>
-            )}
-            {mode === "brei" && (
-              <div className="bt-panel">
-                {ag === 0 ? (
-                  <p className="bt-side">Beikost ist meist erst ab dem 5. bis 7. Monat ein Thema. Unter „Baby“ kannst du das Geburtsdatum ändern, um es auszuprobieren.</p>
-                ) : (
-                  <>
-                    <div className="bt-foods">
-                      {FOODS.map((f, i) => (
-                        <button key={f} className={i === food ? "on" : ""} onClick={() => setFood(i)}>
-                          {f}{tried[f] ? "" : <small> neu</small>}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="bt-steprow">
-                      <span>Menge</span>
-                      <div className="bt-stepper">
-                        <button onClick={() => setGram((g) => Math.max(10, g - 10))} aria-label="10 g weniger">–</button>
-                        <output>{gram} g</output>
-                        <button onClick={() => setGram((g) => Math.min(300, g + 10))} aria-label="10 g mehr">+</button>
+
+                <div className="bt-week" aria-label="Schlaf pro Tag der letzten Woche">
+                  {week.map((w) => (
+                    <div className={"bt-wk" + (w.today ? " today" : "")} key={w.l}>
+                      <div className="bt-wb">
+                        <div className="day" style={{ height: Math.round((w.day / maxH) * 70) }} />
+                        <div className="night" style={{ height: Math.round((w.night / maxH) * 70) }} />
                       </div>
-                    </div>
-                    <button className="bt-act" onClick={saveFood}>Beikost speichern</button>
-                    <span className="bt-cap sp">Schon probiert</span>
-                    <div className="bt-tried">
-                      {Object.keys(tried).length === 0 && <span className="bt-hint small">Noch nichts – los geht’s!</span>}
-                      {Object.entries(tried).map(([f, t]) => <span key={f}>{f}<em>seit {dateDE(t)}</em></span>)}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-            {mode === "windel" && (
-              <div className="bt-panel">
-                <div className="bt-three">
-                  <button className="bt-act" onClick={() => saveDiaper("nass")}>Nass</button>
-                  <button className="bt-act" onClick={() => saveDiaper("voll")}>Voll</button>
-                  <button className="bt-act" onClick={() => saveDiaper("beides")}>Beides</button>
-                </div>
-                <p className="bt-side top">Heute: <strong>{wetToday} nass</strong> · <strong>{fullToday} voll</strong></p>
-                <p className="bt-hint small">Ab etwa dem 5. Lebenstag sind mindestens 5–6 nasse Windeln am Tag ein gutes Zeichen, dass dein Baby genug trinkt. Im Zweifel die Hebamme fragen.</p>
-              </div>
-            )}
-            {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
-
-            <div className="bt-kpis">
-              <div><strong>{num(feedsPerDay)}</strong><span>Ø Milchmahlzeiten pro Tag</span></div>
-              <div><strong>{avgInt ? hm(avgInt) : "–"}</strong><span>Ø Abstand tagsüber</span></div>
-              <div><strong>{num(wetAvg)}</strong><span>Ø nasse Windeln pro Tag</span></div>
-            </div>
-
-            <div className="bt-listhead"><span className="bt-cap">Letzte 24 Stunden</span></div>
-            {feedRun && (
-              <div className="bt-row live"><span className="bt-rt">{clock(feedRun.start)}</span><span className="bt-rw">{FEED[feedRun.k]} · läuft</span></div>
-            )}
-            {timeline.map((x) => (
-              <div className="bt-row" key={x.id}>
-                <span className="bt-rt">{clock(x.t)}</span>
-                <span className="bt-rw">
-                  <b className={"bt-dot " + (x.type === "w" ? "W" : x.k)} />
-                  {x.type === "w" ? DIAPER[x.k] : `${FEED[x.k]} · ${feedText(x)}`}
-                </span>
-                <Badge who={x.by} />
-                <button className="bt-del" onClick={() => (x.type === "w" ? setDiapers : setFeeds)((s) => s.filter((i) => i.id !== x.id))} aria-label="Eintrag löschen">×</button>
-              </div>
-            ))}
-            <p className="bt-hint small">Jedes Baby isst anders. Bei Sorgen wegen Trinkmenge oder Gewicht: Hebamme oder Kinderarztpraxis fragen.</p>
-          </>
-        )}
-
-        {/* ======================= TO-DOS ======================= */}
-        {now && tab === "todo" && (
-          <>
-            <div className="bt-card">
-              <span className="bt-lbl">Heute noch offen</span>
-              <strong className="bt-big">{openToday.length}</strong>
-              <span className="bt-sub">
-                {openToday.length === 0 ? "Alles erledigt – stark, ihr zwei!" : `Papa ${openToday.filter((x) => x.who === "papa").length} · Mama ${openToday.filter((x) => x.who === "mama").length} · Beide ${openToday.filter((x) => x.who === "beide").length}`}
-              </span>
-            </div>
-
-            <div className="bt-iam">
-              <span>Du bist</span>
-              <div className="bt-chips">
-                {[["papa", "Papa"], ["mama", "Mama"]].map(([k, l]) => <button key={k} className={by === k ? "on" : ""} onClick={() => setBy(k)}>{l}</button>)}
-              </div>
-            </div>
-
-            <div className="bt-newtodo">
-              <div className="bt-inrow">
-                <input value={todoText} maxLength={60} placeholder="Neues To-do, z. B. Windeln kaufen" onChange={(e) => setTodoText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addTodo(todoText); }} aria-label="Neues To-do" />
-                <button className="bt-act" disabled={!todoText.trim()} onClick={() => addTodo(todoText)} aria-label="To-do hinzufügen">+</button>
-              </div>
-              <div className="bt-opts">
-                <div className="bt-optgroup" aria-label="Für wen">
-                  {[["papa", "Papa"], ["mama", "Mama"], ["beide", "Beide"]].map(([k, l]) => <button key={k} className={todoWho === k ? "on" : ""} onClick={() => setTodoWho(k)}>{l}</button>)}
-                </div>
-                <div className="bt-optgroup" aria-label="Wann">
-                  {[["heute", "Heute"], ["woche", "Woche"], ["irgendwann", "Später"]].map(([k, l]) => <button key={k} className={todoWhen === k ? "on" : ""} onClick={() => setTodoWhen(k)}>{l}</button>)}
-                </div>
-              </div>
-              <label className="bt-daily"><input type="checkbox" checked={todoDaily} onChange={() => setTodoDaily((d) => !d)} /> Jeden Tag wiederholen</label>
-              {suggestions.length > 0 && (
-                <div className="bt-sugg">
-                  {suggestions.map(([t, daily]) => <button key={t} onClick={() => addTodo(t, daily)}>+ {t}</button>)}
-                </div>
-              )}
-            </div>
-
-            {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
-            <div className="bt-seg">
-              {[["alle", "Alle offenen"], ["meine", "Für mich"], ["erledigt", "Erledigt"]].map(([k, l]) => (
-                <button key={k} className={todoFilter === k ? "on" : ""} onClick={() => setTodoFilter(k)}>{l}</button>
-              ))}
-            </div>
-
-            {todoFilter !== "erledigt" && TODO_GROUPS.map(([g, label]) => {
-              const items = openTodos.filter((x) => (g === "heute" ? x.daily || x.when === "heute" : !x.daily && x.when === g));
-              if (!items.length) return null;
-              return (
-                <div key={g}>
-                  <span className="bt-cap sp">{label}</span>
-                  {items.map((x) => (
-                    <div className="bt-todo" key={x.id}>
-                      <input type="checkbox" checked={false} onChange={() => toggleTodo(x.id)} aria-label={`${x.text} erledigen`} />
-                      <span className="bt-tdtxt">{x.text}{x.daily && <em>täglich</em>}</span>
-                      <button className={`bt-whobtn ${x.who}`} onClick={() => cycleWho(x.id)} title="Zuständig ändern">{WHO[x.who]}</button>
-                      <button className="bt-del" onClick={() => setTodos((s) => s.filter((i) => i.id !== x.id))} aria-label="To-do löschen">×</button>
+                      <span className="bt-wl">{w.l}</span>
                     </div>
                   ))}
                 </div>
-              );
-            })}
-            {todoFilter !== "erledigt" && openTodos.length === 0 && <p className="bt-hint">{todoFilter === "meine" ? "Für dich ist gerade nichts offen." : "Nichts offen. Genießt die Pause!"}</p>}
 
-            {(todoFilter === "erledigt" ? doneTodos : doneTodos.filter((x) => x.done.t >= at(now, 0, 0, 0))).length > 0 && (
-              <span className="bt-cap sp">{todoFilter === "erledigt" ? "Erledigt in den letzten 7 Tagen" : "Heute erledigt"}</span>
-            )}
-            {(todoFilter === "erledigt" ? doneTodos : doneTodos.filter((x) => x.done.t >= at(now, 0, 0, 0))).map((x) => (
-              <div className="bt-todo done" key={x.id}>
-                <input type="checkbox" checked onChange={() => toggleTodo(x.id)} aria-label={`${x.text} wieder öffnen`} />
-                <span className="bt-tdtxt"><span className="bt-tdt">{x.text}</span><em>von {x.done.by === "papa" ? "Papa" : "Mama"} · {x.done.t >= at(now, 0, 0, 0) ? `${clock(x.done.t)} Uhr` : dateDE(x.done.t)}</em></span>
-                <Badge who={x.done.by} />
-              </div>
-            ))}
-            {todoFilter === "erledigt" && doneTodos.length === 0 && <p className="bt-hint">Noch nichts erledigt.</p>}
-
-            <span className="bt-cap sp">Wer hat diese Woche was übernommen?</span>
-            <div className="bt-split">
-              <div className="papa" style={{ flex: Math.max(weekDone.papa, 0.3) }}>Papa {weekDone.papa}</div>
-              <div className="mama" style={{ flex: Math.max(weekDone.mama, 0.3) }}>Mama {weekDone.mama}</div>
-            </div>
-            <p className="bt-hint small">Kein Wettbewerb – nur ein ehrlicher Blick, damit sich niemand allein fühlt.</p>
-
-            <div className="bt-roadmap">
-              <strong>Im fertigen Produkt</strong>
-              <ul>
-                <li>Neue To-dos und Häkchen erscheinen sofort auch auf dem Handy deines Partners</li>
-                <li>Auf Wunsch eine Erinnerung, wenn ein To-do für heute noch offen ist</li>
-              </ul>
-            </div>
-          </>
-        )}
-
-        {/* ======================= TIPPS ======================= */}
-        {tab === "tipps" && (
-          <>
-            <span className="bt-cap">Tipps für</span>
-            <div className="bt-chips">
-              {AGES.map((a, i) => <button key={a.label} className={i === tAge ? "on" : ""} onClick={() => { setTipAge(i); setOpen(null); }}>{a.label}</button>)}
-            </div>
-            <div className="bt-agebox">
-              <p>{AGES[tAge].info}</p>
-              <div className="bt-stats">
-                <div><strong>{AGES[tAge].wach}</strong><span>meist wach am Stück</span></div>
-                <div><strong>{AGES[tAge].n}</strong><span>Schläfchen</span></div>
-                <div><strong>{AGES[tAge].ges}</strong><span>Schlaf pro Tag</span></div>
-              </div>
-            </div>
-            <div className="bt-cats">
-              {CATS.map(([k, l]) => <button key={k} className={cat === k ? "on" : ""} onClick={() => setCat(k)}>{l}</button>)}
-              <button className={cat === "fav" ? "on" : ""} onClick={() => setCat("fav")}>♥ {favCount}</button>
-            </div>
-            {tips.length === 0 && <p className="bt-hint">{cat === "fav" ? "Noch nichts gemerkt. Tippe bei einem Tipp auf das Herz." : "Für dieses Alter gibt es hier noch keine Tipps."}</p>}
-            {tips.map((x) => (
-              <div className={"bt-tip" + (open === x.t ? " open" : "")} key={x.t}>
-                <div className="bt-tiphead">
-                  <button className="bt-tipmain" onClick={() => setOpen(open === x.t ? null : x.t)} aria-expanded={open === x.t}>
-                    <strong>{x.t}</strong><em>{x.s}</em>
-                  </button>
-                  <button className={"bt-heart" + (fav[x.t] ? " on" : "")} onClick={() => toggleFav(x.t)} aria-label={fav[x.t] ? "Nicht mehr merken" : "Tipp merken"} aria-pressed={!!fav[x.t]}>♥</button>
+                <div className="bt-links">
+                  <button onClick={() => setSleepLog((o) => !o)} aria-expanded={sleepLog}>Verlauf {sleepLog ? "–" : "+"}</button>
+                  <button onClick={() => setRoutineOpen((o) => !o)} aria-expanded={routineOpen}>Abendroutine {rDone}/{ROUTINE.length} {routineOpen ? "–" : "+"}</button>
                 </div>
-                {open === x.t && <p className="bt-tiptxt">{x.x}</p>}
-              </div>
-            ))}
-            <div className="bt-stance">
-              <strong>Unsere Haltung</strong>
-              <p>Kein Schlaftraining, kein Schreienlassen. Wir begleiten, statt zu trainieren.</p>
-            </div>
-            <button className="bt-fold" onClick={() => setSafe((s) => !s)} aria-expanded={safe}>Sicher schlafen: die 5 Grundregeln <span>{safe ? "–" : "+"}</span></button>
-            {safe && <ul className="bt-safe">{SAFE.map((s) => <li key={s}>{s}</li>)}</ul>}
-          </>
-        )}
 
-        {/* ======================= SOS ======================= */}
-        {tab === "sos" && (
-          <>
-            <span className="bt-cap">Was ist gerade los?</span>
-            <div className="bt-scen">
-              {SCENARIOS.map((s, i) => <button key={s.t} className={i === scen ? "on" : ""} onClick={() => { setScen(i); setStep(0); }}>{s.t}</button>)}
-            </div>
-            <span className="bt-cap sp">Schritt {step + 1} von {SCENARIOS[scen].steps.length}</span>
-            <div className="bt-bar"><div style={{ width: `${((step + 1) / SCENARIOS[scen].steps.length) * 100}%` }} /></div>
-            <div className={"bt-sos" + (SCENARIOS[scen].steps[step][0] === "Niemals schütteln" ? " stop" : "")}>
-              <h4>{SCENARIOS[scen].steps[step][0]}</h4>
-              <p>{SCENARIOS[scen].steps[step][1]}</p>
-            </div>
-            <div className="bt-two">
-              <button className="bt-ghost" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>← zurück</button>
-              {step < SCENARIOS[scen].steps.length - 1
-                ? <button className="bt-act" onClick={() => setStep((s) => s + 1)}>Geprüft, weiter →</button>
-                : <button className="bt-act" onClick={() => setStep(0)}>Von vorn</button>}
-            </div>
-            <div className="bt-help">
-              <strong>Hilfe holen</strong>
-              <p>Fieber, Trinkschwäche, Teilnahmslosigkeit oder ungewöhnliches Schreien: Kinderarztpraxis oder Hebamme anrufen. Nachts und am Wochenende: ärztlicher Bereitschaftsdienst <b>116 117</b>. Im Notfall: <b>112</b>.</p>
-            </div>
-          </>
-        )}
-
-        {/* ======================= BABY ======================= */}
-        {now && tab === "baby" && (
-          <>
-            <span className="bt-cap">Euer Baby</span>
-            <div className="bt-form">
-              <label>Name<input value={baby} maxLength={20} onChange={(e) => setBaby(e.target.value)} /></label>
-              <label>Geburtsdatum<input type="date" value={birth} max={isoDate(now)} onChange={(e) => { setBirth(e.target.value); setTipAge(null); }} /></label>
-            </div>
-            <p className="bt-hint small">{babyName} ist {ageText} alt. Hinweise, Müdigkeitsfenster und Tipps passen sich automatisch an.</p>
-
-            <span className="bt-cap sp">Wer trägt gerade ein?</span>
-            <div className="bt-chips">
-              {[["papa", "Papa"], ["mama", "Mama"]].map(([k, l]) => <button key={k} className={by === k ? "on" : ""} onClick={() => setBy(k)}>{l}</button>)}
-            </div>
-            <p className="bt-hint small">So seht ihr in den Listen, wer was übernommen hat (P / M).</p>
-
-            <span className="bt-cap sp">Eure Daten</span>
-            <div className="bt-data">
-              <p>
-                {persist
-                  ? "Alle Einträge werden automatisch auf diesem Handy gespeichert – ohne Konto und ohne dass etwas übertragen wird."
-                  : "Speichern ist in diesem Browser gerade nicht möglich (z. B. im privaten Modus). Eure Einträge gehen beim Schließen verloren."}
-              </p>
-              {isSample && <p><b>Gerade seht ihr eine Beispielwoche.</b> Startet leer, um Babytakt mit eurem Baby zu nutzen.</p>}
-              {confirm ? (
-                <div className="bt-confirm">
-                  <span>{confirm === "leer" ? "Wirklich alle Einträge löschen?" : "Eure Einträge durch die Beispielwoche ersetzen?"}</span>
-                  <div className="bt-two">
-                    <button className="bt-ghost" onClick={() => setConfirm(null)}>Abbrechen</button>
-                    <button className="bt-act" onClick={() => resetTo(confirm)}>{confirm === "leer" ? "Ja, löschen" : "Ja, ersetzen"}</button>
+                {sleepLog && (
+                  <div className="bt-log">
+                    {sleepList.map((x) => (
+                      <div className="bt-row" key={x.id}>
+                        <span className="bt-rt">{clock(x.s)} – {clock(x.e)}</span>
+                        <span className="bt-rw">{isNight(x.s) ? "Nacht" : "Schläfchen"} · {dur(x.e - x.s)}</span>
+                        <Badge who={x.by} />
+                        <button className="bt-del" onClick={() => setSleeps((s) => s.filter((i) => i.id !== x.id))} aria-label="Eintrag löschen">×</button>
+                      </div>
+                    ))}
+                    <button className="bt-textbtn" onClick={() => setAddOpen((o) => !o)}>{addOpen ? "Abbrechen" : "+ Vergessenen Schlaf nachtragen"}</button>
+                    {addOpen && (
+                      <div className="bt-add">
+                        <label>Eingeschlafen<input type="time" value={addS} onChange={(e) => setAddS(e.target.value)} /></label>
+                        <label>Aufgewacht<input type="time" value={addE} onChange={(e) => setAddE(e.target.value)} /></label>
+                        <button className="bt-act" disabled={!addOk} onClick={saveAdd}>{addOk ? `Speichern · ${dur(addEnd - addStart)}` : "Aufwachzeit liegt in der Zukunft"}</button>
+                      </div>
+                    )}
                   </div>
+                )}
+
+                {routineOpen && (
+                  <div className="bt-log">
+                    {ROUTINE.map(([s, d]) => (
+                      <label className={"bt-item" + (done[s] ? " done" : "")} key={s}>
+                        <input type="checkbox" checked={!!done[s]} onChange={() => setDone((x) => ({ ...x, [s]: !x[s] }))} />
+                        <span><strong>{s}</strong><em>{d}</em></span>
+                      </label>
+                    ))}
+                    {rDone === ROUTINE.length && <p className="bt-yay">Geschafft. Gute Nacht euch allen!</p>}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* ======================= ESSEN ======================= */}
+            {now && tab === "essen" && (
+              <>
+                <div className="bt-card">
+                  {feedRun ? (
+                    <>
+                      <span className="bt-lbl">{feedRun.k === "L" ? "Stillt links" : "Stillt rechts"} seit {clock(feedRun.start)}</span>
+                      <strong className="bt-big">{stopwatch(now - feedRun.start)}</strong>
+                      <div className="bt-two">
+                        <button className="bt-act soft" onClick={() => startStill(feedRun.k === "L" ? "R" : "L")}>Seite wechseln</button>
+                        <button className="bt-act" onClick={stopStill}>Fertig</button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <span className="bt-lbl">Zuletzt getrunken</span>
+                      <strong className="bt-big">{lastFeed ? (sinceFeed < MIN ? "gerade eben" : `vor ${hm(sinceFeed)}`) : "–"}</strong>
+                      <span className="bt-sub">{lastFeed ? `${FEED[lastFeed.k]} · ${feedText(lastFeed)}${nextSide ? ` · nächstes Mal ${nextSide}` : ""}` : "Noch nichts eingetragen"}</span>
+                    </>
+                  )}
                 </div>
-              ) : (
+
+                {!feedRun && (
+                  <div className="bt-tiles">
+                    {[["still", "Stillen", ICON_DROP], ["flasche", "Fläschchen", ICON_BOTTLE], ["brei", "Beikost", ICON_SPOON], ["windel", "Windel", ICON_DIAPER]].map(([k, l, ic]) => (
+                      <button key={k} className={mode === k ? "on" : ""} onClick={() => setMode(mode === k ? null : k)} aria-expanded={mode === k}>
+                        <Icon d={ic} size={26} /><span>{l}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {!feedRun && mode === "still" && (
+                  <div className="bt-sheet">
+                    <div className="bt-two">
+                      <button className={"bt-act" + (nextSide === "rechts" ? " soft" : "")} onClick={() => { startStill("L"); setMode(null); }}>Links starten</button>
+                      <button className={"bt-act" + (nextSide === "rechts" ? "" : " soft")} onClick={() => { startStill("R"); setMode(null); }}>Rechts starten</button>
+                    </div>
+                    {nextSide && <p className="bt-hint small">Diesmal ist {nextSide} dran.</p>}
+                  </div>
+                )}
+                {!feedRun && mode === "flasche" && (
+                  <div className="bt-sheet">
+                    <div className="bt-presets">
+                      {[90, 120, 150, 180].map((v) => <button key={v} className={ml === v ? "on" : ""} onClick={() => setMl(v)}>{v} ml</button>)}
+                    </div>
+                    <button className="bt-act" onClick={() => { saveBottle(); setMode(null); }}>{ml} ml speichern</button>
+                  </div>
+                )}
+                {!feedRun && mode === "brei" && (
+                  <div className="bt-sheet">
+                    {ag === 0 ? (
+                      <p className="bt-hint">Beikost ist meist erst ab dem 5. bis 7. Monat ein Thema.</p>
+                    ) : (
+                      <>
+                        <div className="bt-foods">
+                          {FOODS.map((f, i) => <button key={f} className={i === food ? "on" : ""} onClick={() => setFood(i)}>{f}{tried[f] ? "" : <small> neu</small>}</button>)}
+                        </div>
+                        <div className="bt-presets">
+                          {[30, 50, 80, 120].map((v) => <button key={v} className={gram === v ? "on" : ""} onClick={() => setGram(v)}>{v} g</button>)}
+                        </div>
+                        <button className="bt-act" onClick={() => { saveFood(); setMode(null); }}>{FOODS[food]} speichern</button>
+                      </>
+                    )}
+                  </div>
+                )}
+                {!feedRun && mode === "windel" && (
+                  <div className="bt-sheet">
+                    <div className="bt-three">
+                      <button className="bt-act soft" onClick={() => { saveDiaper("nass"); setMode(null); }}>Pipi</button>
+                      <button className="bt-act soft" onClick={() => { saveDiaper("voll"); setMode(null); }}>Kaka</button>
+                      <button className="bt-act soft" onClick={() => { saveDiaper("beides"); setMode(null); }}>Beides</button>
+                    </div>
+                    <p className="bt-hint small">Heute: {wetToday}× Pipi, {fullToday}× Kaka. Ab etwa dem 5. Lebenstag sind 5–6 Pipi-Windeln am Tag ein gutes Zeichen, dass dein Baby genug trinkt.</p>
+                  </div>
+                )}
+                {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
+
+                <div className="bt-kpis">
+                  <div><strong>{num(feedsPerDay)}</strong><span>Mahlzeiten pro Tag</span></div>
+                  <div><strong>{avgInt ? hm(avgInt) : "–"}</strong><span>Abstand tagsüber</span></div>
+                  <div><strong>{num(wetAvg)}</strong><span>Pipi-Windeln pro Tag</span></div>
+                </div>
+
+                <div className="bt-links">
+                  <button onClick={() => setFeedLog((o) => !o)} aria-expanded={feedLog}>Verlauf {feedLog ? "–" : "+"}</button>
+                  <button onClick={() => { setCat("essen"); go("tipps"); }}>Tipps rund ums Essen →</button>
+                </div>
+                {feedLog && (
+                  <div className="bt-log">
+                    {timeline.map((x) => (
+                      <div className="bt-row" key={x.id}>
+                        <span className="bt-rt">{clock(x.t)}</span>
+                        <span className="bt-rw"><b className={"bt-dot " + (x.type === "w" ? "W" : x.k)} />{x.type === "w" ? `Windel · ${DIAPER[x.k]}` : `${FEED[x.k]} · ${feedText(x)}`}</span>
+                        <Badge who={x.by} />
+                        <button className="bt-del" onClick={() => (x.type === "w" ? setDiapers : setFeeds)((s) => s.filter((i) => i.id !== x.id))} aria-label="Eintrag löschen">×</button>
+                      </div>
+                    ))}
+                    {Object.keys(tried).length > 0 && <p className="bt-hint small">Schon probiert: {Object.keys(tried).join(", ")}</p>}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* ======================= TO-DOS ======================= */}
+            {now && tab === "todo" && (
+              <>
+                <div className="bt-inrow">
+                  <input value={todoText} maxLength={60} placeholder="Was steht an?" onChange={(e) => setTodoText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addTodo(todoText); }} aria-label="Neues To-do" />
+                  <button className="bt-act" disabled={!todoText.trim()} onClick={() => addTodo(todoText)} aria-label="To-do hinzufügen">+</button>
+                </div>
+                <div className="bt-links small">
+                  <button onClick={() => setTodoOpts((o) => !o)} aria-expanded={todoOpts}>Für {WHO[todoWho]} · {todoDaily ? "täglich" : todoWhen === "heute" ? "heute" : "später"} {todoOpts ? "–" : "+"}</button>
+                  {suggestions.length > 0 && <button onClick={() => setTodoIdeas((o) => !o)} aria-expanded={todoIdeas}>Ideen {todoIdeas ? "–" : "+"}</button>}
+                </div>
+                {todoOpts && (
+                  <div className="bt-sheet">
+                    <div className="bt-optgroup">
+                      {[["papa", "Papa"], ["mama", "Mama"], ["beide", "Beide"]].map(([k, l]) => <button key={k} className={todoWho === k ? "on" : ""} onClick={() => setTodoWho(k)}>{l}</button>)}
+                    </div>
+                    <div className="bt-optgroup">
+                      {[["heute", "Heute"], ["woche", "Später"], ["taeglich", "Täglich"]].map(([k, l]) => (
+                        <button key={k} className={(k === "taeglich" ? todoDaily : !todoDaily && (k === "heute" ? todoWhen === "heute" : todoWhen !== "heute")) ? "on" : ""}
+                          onClick={() => { if (k === "taeglich") setTodoDaily(true); else { setTodoDaily(false); setTodoWhen(k); } }}>{l}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {todoIdeas && (
+                  <div className="bt-sugg">
+                    {suggestions.map(([t, daily]) => <button key={t} onClick={() => addTodo(t, daily)}>+ {t}</button>)}
+                  </div>
+                )}
+                {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
+
+                {[["heute", "Heute"], ["spaeter", "Später"]].map(([g, label]) => {
+                  const items = openTodos.filter((x) => (g === "heute" ? x.daily || x.when === "heute" : !x.daily && x.when !== "heute"));
+                  if (!items.length) return null;
+                  return (
+                    <div key={g}>
+                      <div className="bt-grouphead">
+                        <span className="bt-cap">{label}</span>
+                        {g === "heute" && <button className="bt-textbtn" onClick={() => setTodoEdit((e) => !e)}>{todoEdit ? "Fertig" : "Bearbeiten"}</button>}
+                      </div>
+                      {items.map((x) => (
+                        <div className="bt-todo" key={x.id}>
+                          <button className="bt-check" onClick={() => toggleTodo(x.id)} aria-label={`${x.text} erledigen`} />
+                          <span className="bt-tdtxt"><span className="bt-tdt">{x.text}</span>{x.daily && <em>täglich</em>}</span>
+                          {todoEdit
+                            ? <><button className={`bt-whobtn ${x.who}`} onClick={() => cycleWho(x.id)} title="Zuständig ändern">{WHO[x.who]}</button>
+                                <button className="bt-del" onClick={() => setTodos((s) => s.filter((i) => i.id !== x.id))} aria-label="To-do löschen">×</button></>
+                            : <span className={`bt-whodot ${x.who}`} title={WHO[x.who]}>{x.who === "beide" ? "P+M" : x.who === "papa" ? "P" : "M"}</span>}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
+                {openTodos.length === 0 && <p className="bt-empty">Nichts offen. Genießt die Pause!</p>}
+
+                {doneTodos.length > 0 && (
+                  <button className="bt-textbtn" onClick={() => setTodoDone((o) => !o)}>Erledigt ({doneTodos.length}) {todoDone ? "–" : "+"}</button>
+                )}
+                {todoDone && doneTodos.map((x) => (
+                  <div className="bt-todo done" key={x.id}>
+                    <button className="bt-check on" onClick={() => toggleTodo(x.id)} aria-label={`${x.text} wieder öffnen`}>✓</button>
+                    <span className="bt-tdtxt"><span className="bt-tdt">{x.text}</span><em>{x.done.by === "papa" ? "Papa" : "Mama"} · {x.done.t >= at(now, 0, 0, 0) ? `${clock(x.done.t)} Uhr` : dateDE(x.done.t)}</em></span>
+                  </div>
+                ))}
+
+                <div className="bt-split" aria-label="Wer hat diese Woche was übernommen">
+                  <div className="papa" style={{ flex: Math.max(weekDone.papa, 0.3) }}>Papa {weekDone.papa}</div>
+                  <div className="mama" style={{ flex: Math.max(weekDone.mama, 0.3) }}>Mama {weekDone.mama}</div>
+                </div>
+                <p className="bt-hint small center">Diese Woche erledigt – kein Wettbewerb, nur ein ehrlicher Blick.</p>
+              </>
+            )}
+
+            {/* ======================= TIPPS ======================= */}
+            {tab === "tipps" && (
+              <>
+                <p className="bt-intro">Passend für {babyName} mit {ageDat}.</p>
+                <div className="bt-cats">
+                  {CATS.map(([k, l]) => <button key={k} className={cat === k ? "on" : ""} onClick={() => setCat(k)}>{l}</button>)}
+                  <button className={cat === "fav" ? "on" : ""} onClick={() => setCat("fav")}>♥ Gemerkt</button>
+                </div>
+                {tips.length === 0 && <p className="bt-empty">{cat === "fav" ? "Noch nichts gemerkt. Öffne einen Tipp und tippe auf das Herz." : "Für dieses Alter gibt es hier noch keine Tipps."}</p>}
+                {tips.map((x) => (
+                  <div className={"bt-tip" + (open === x.t ? " open" : "")} key={x.t}>
+                    <button className="bt-tipmain" onClick={() => setOpen(open === x.t ? null : x.t)} aria-expanded={open === x.t}>
+                      <strong>{x.t}{fav[x.t] && <span className="bt-favdot"> ♥</span>}</strong><em>{x.s}</em>
+                    </button>
+                    {open === x.t && (
+                      <>
+                        <p className="bt-tiptxt">{x.x}</p>
+                        <button className="bt-textbtn" onClick={() => toggleFav(x.t)}>{fav[x.t] ? "♥ Gemerkt" : "♡ Merken"}</button>
+                      </>
+                    )}
+                  </div>
+                ))}
+                <button className="bt-textbtn" onClick={() => setSafe((s) => !s)} aria-expanded={safe}>Sicher schlafen: die 5 Grundregeln {safe ? "–" : "+"}</button>
+                {safe && <ul className="bt-safe">{SAFE.map((s) => <li key={s}>{s}</li>)}</ul>}
+                <p className="bt-hint small center">Kein Schlaftraining, kein Schreienlassen – wir begleiten, statt zu trainieren.</p>
+              </>
+            )}
+
+            {/* ======================= SOS ======================= */}
+            {tab === "sos" && (
+              <>
+                <p className="bt-intro">Was ist gerade los?</p>
+                <div className="bt-scen">
+                  {SCENARIOS.map((s, i) => <button key={s.t} className={i === scen ? "on" : ""} onClick={() => { setScen(i); setStep(0); }}>{s.t}</button>)}
+                </div>
+                <div className={"bt-sos" + (SCENARIOS[scen].steps[step][0] === "Niemals schütteln" ? " stop" : "")}>
+                  <span className="bt-cap">Schritt {step + 1} von {SCENARIOS[scen].steps.length}</span>
+                  <h4>{SCENARIOS[scen].steps[step][0]}</h4>
+                  <p>{SCENARIOS[scen].steps[step][1]}</p>
+                </div>
                 <div className="bt-two">
-                  <button className="bt-act" onClick={() => setConfirm("leer")}>Leer starten</button>
-                  <button className="bt-ghost wide" onClick={() => setConfirm("beispiel")}>Beispielwoche</button>
+                  <button className="bt-act soft" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>Zurück</button>
+                  {step < SCENARIOS[scen].steps.length - 1
+                    ? <button className="bt-act" onClick={() => setStep((s) => s + 1)}>Weiter</button>
+                    : <button className="bt-act" onClick={() => setStep(0)}>Von vorn</button>}
                 </div>
-              )}
-              <p className="bt-hint small">Die Daten liegen nur auf diesem Gerät. Wer den Browserverlauf löscht, löscht auch sie. Im fertigen Produkt kommen Konto, Sicherung und gemeinsame Nutzung dazu.</p>
-            </div>
-            {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
+                <p className="bt-help">Fieber, Trinkschwäche oder ungewöhnliches Schreien: Kinderarztpraxis oder Hebamme anrufen. Nachts: <b>116 117</b>. Im Notfall: <b>112</b>.</p>
+              </>
+            )}
 
-            <span className="bt-cap sp">Bericht für Hebamme & Kinderarzt</span>
-            <pre className="bt-report">{report}</pre>
-            <button className="bt-act" onClick={copyReport}>{copied ? "✓ Kopiert" : "Bericht kopieren"}</button>
-            <p className="bt-hint small">Praktisch für die U-Untersuchung oder den Hebammenbesuch: die vergangenen Tage auf einen Blick.</p>
+            {/* ======================= BABY (Profil, über den Namen oben) ======================= */}
+            {now && tab === "baby" && (
+              <>
+                <button className="bt-textbtn back" onClick={() => go("schlaf")}>← Zurück</button>
+                <div className="bt-form">
+                  <label>Name<input value={baby} maxLength={20} onChange={(e) => setBaby(e.target.value)} /></label>
+                  <label>Geburtstag<input type="date" value={birth} max={isoDate(now)} onChange={(e) => { setBirth(e.target.value); setTipAge(null); }} /></label>
+                </div>
+                <p className="bt-hint small">{babyName} ist {ageText} alt. Hinweise und Tipps passen sich automatisch an.</p>
 
-            <div className="bt-roadmap">
-              <strong>Im fertigen Produkt dazu möglich</strong>
-              <ul>
-                <li>Gemeinsam nutzen: beide Eltern sehen dieselben Daten und To-dos</li>
-                <li>Erinnerungen, z. B. an Vitamin D oder die nächste U-Untersuchung</li>
-                <li>Kurze Videos von {name && name !== "[Dein Name]" ? name : "dir"} zu einzelnen Tipps</li>
-                <li>Weitere Themen wie Zahnen oder Kita-Eingewöhnung</li>
-              </ul>
-            </div>
-            <p className="bt-legal">
-              Muster von <a href="/muster/babytakt">Code nach Maß</a> · Orientierungswerte, kein medizinischer Rat ·{" "}
-              <a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a>
-            </p>
-          </>
-        )}
-      </div>
+                <span className="bt-cap sp">Wer trägt ein?</span>
+                <div className="bt-optgroup">
+                  {[["papa", "Papa"], ["mama", "Mama"]].map(([k, l]) => <button key={k} className={by === k ? "on" : ""} onClick={() => setBy(k)}>{l}</button>)}
+                </div>
 
-      <nav className="bt-nav" aria-label="Bereiche">
-        {NAV.map(([k, l, icon]) => (
-          <button key={k} className={tab === k ? "on" : ""} style={{ "--ic": THEMES[k].c }} onClick={() => go(k)} aria-current={tab === k ? "page" : undefined}>
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icon}</svg>
-            <span>{l}</span>
-          </button>
-        ))}
-      </nav>
+                <span className="bt-cap sp">Nachtmodus</span>
+                <div className="bt-optgroup">
+                  {[["auto", "Automatisch"], ["aus", "Aus"]].map(([k, l]) => <button key={k} className={nightPref === k ? "on" : ""} onClick={() => { setNightPref(k); setNightManual(null); }}>{l}</button>)}
+                </div>
+                <p className="bt-hint small">Automatisch zwischen 20 und 6 Uhr: dunkel, ruhig und nur das Nötigste – Schlaf, Trinken, Windel. Jederzeit über den Mond oben einschaltbar.</p>
+
+                <span className="bt-cap sp">Bericht für Hebamme & Kinderarzt</span>
+                <pre className="bt-report">{report}</pre>
+                <button className="bt-act soft" onClick={copyReport}>{copied ? "✓ Kopiert" : "Bericht kopieren"}</button>
+
+                <span className="bt-cap sp">Eure Daten</span>
+                <p className="bt-hint small">
+                  {persist ? "Alles wird automatisch auf diesem Handy gespeichert – ohne Konto, nichts wird übertragen." : "Speichern ist in diesem Browser gerade nicht möglich (z. B. im privaten Modus)."}
+                  {isSample ? " Gerade seht ihr eine Beispielwoche." : ""}
+                </p>
+                {confirm ? (
+                  <div className="bt-sheet">
+                    <p className="bt-hint">{confirm === "leer" ? "Wirklich alle Einträge löschen?" : "Eure Einträge durch die Beispielwoche ersetzen?"}</p>
+                    <div className="bt-two">
+                      <button className="bt-act soft" onClick={() => setConfirm(null)}>Abbrechen</button>
+                      <button className="bt-act" onClick={() => resetTo(confirm)}>{confirm === "leer" ? "Ja, löschen" : "Ja, ersetzen"}</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bt-two">
+                    <button className="bt-act" onClick={() => setConfirm("leer")}>Leer starten</button>
+                    <button className="bt-act soft" onClick={() => setConfirm("beispiel")}>Beispielwoche</button>
+                  </div>
+                )}
+                {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
+
+                <div className="bt-roadmap">
+                  <strong>Im fertigen Produkt dazu</strong>
+                  <ul>
+                    <li>Gemeinsam nutzen: beide Eltern sehen alles auf ihrem Handy</li>
+                    <li>Erinnerungen, z. B. an Vitamin D oder die U-Untersuchung</li>
+                    <li>Kurze Videos von {name && name !== "[Dein Name]" ? name : "dir"} zu einzelnen Tipps</li>
+                  </ul>
+                </div>
+                <p className="bt-legal">
+                  Muster von <a href="/muster/babytakt">Code nach Maß</a> · Orientierungswerte, kein medizinischer Rat ·{" "}
+                  <a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a>
+                </p>
+              </>
+            )}
+          </div>
+
+          <nav className="bt-nav" aria-label="Bereiche">
+            {NAV.map(([k, l, icon]) => (
+              <button key={k} className={tab === k ? "on" : ""} style={{ "--ic": THEMES[k].t, "--ib": THEMES[k].s }} onClick={() => go(k)} aria-current={tab === k ? "page" : undefined}>
+                <span className="bt-navic"><Icon d={icon} /></span>
+                <span>{l}</span>
+              </button>
+            ))}
+          </nav>
+        </>
+      )}
 
       <style jsx global>{`
-        .bt{width:100%;max-width:380px;margin:0 auto;background:#fff;border:8px solid var(--ink);border-radius:36px;overflow:hidden;box-shadow:0 30px 60px rgba(42,29,23,.22);font-family:var(--sans);color:var(--ink);display:flex;flex-direction:column}
+        .bt{--ink:#3A3346;--muted:#8A8296;--line:#EFEAF2;--lineSoft:#F5F1F7;width:100%;max-width:380px;margin:0 auto;background:#FFFDFC;border:8px solid #3A3346;border-radius:36px;overflow:hidden;box-shadow:0 30px 60px rgba(58,51,70,.18);font-family:var(--sans);color:var(--ink);display:flex;flex-direction:column;position:relative}
         .bt button{font-family:var(--sans);color:var(--ink)}
-        .bt-top{background:linear-gradient(140deg,var(--c),var(--d));color:#fff;padding:18px 16px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:background .3s}
+        .bt-top{background:linear-gradient(170deg,var(--s) 0%,#FFFDFC 100%);padding:16px 16px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:background .3s}
         .bt-brand{min-width:0;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
-        .bt-mark{grid-row:1/3;border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
-        .bt-logo{display:block;font-family:var(--disp);font-size:22px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
-        .bt-by{display:block;font-size:12.5px;opacity:.85;overflow-wrap:anywhere}
-        .bt .bt-chip{flex-shrink:0;border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:999px;font-weight:600;font-size:12px;padding:7px 11px;cursor:pointer;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .bt-body{padding:14px 14px 18px;height:560px;overflow-y:auto}
-        .bt-cap{display:block;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--c);margin:0 0 8px}
-        .bt-cap.sp{margin-top:16px}
-        .bt-hint{font-size:12px;color:var(--muted);margin-top:12px}
-        .bt-hint.small{margin-top:6px;font-size:11.5px;line-height:1.45}
+        .bt-mark{grid-row:1/3;border-radius:10px}
+        .bt-logo{display:block;font-family:var(--disp);font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:1.1;color:var(--ink)}
+        .bt-by{display:block;font-size:12.5px;color:var(--t);font-weight:600;overflow-wrap:anywhere}
+        .bt-topr{display:flex;align-items:center;gap:6px;flex-shrink:0;min-width:0}
+        .bt .bt-moon{width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:var(--t);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(58,51,70,.08)}
+        .bt .bt-chip{border:0;background:#fff;color:var(--t);border-radius:999px;font-weight:600;font-size:12px;padding:8px 12px;cursor:pointer;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 4px rgba(58,51,70,.08)}
+        .bt-body{padding:8px 18px 22px;height:560px;overflow-y:auto}
+        .bt-cap{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t);margin:0 0 8px}
+        .bt-cap.sp{margin-top:22px}
+        .bt-hint{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.5}
+        .bt-hint.small{font-size:12px;margin-top:8px}
+        .bt-hint.center,.bt-intro{text-align:center}
+        .bt-intro{font-size:14px;color:var(--muted);margin:6px 0 14px}
+        .bt-empty{text-align:center;color:var(--muted);font-size:14px;padding:22px 0}
 
-        .bt-card{background:var(--s);border-radius:20px;padding:16px;text-align:center}
-        .bt-card.dark{background:linear-gradient(140deg,var(--c),var(--d));color:#fff}
-        .bt-lbl{display:block;font-size:13px;font-weight:600;opacity:.85}
-        .bt-big{display:block;font-family:var(--disp);font-size:38px;font-weight:600;letter-spacing:-0.02em;line-height:1.15;margin:2px 0 12px;font-variant-numeric:tabular-nums}
-        .bt-sub{display:block;font-size:13px;color:var(--muted);margin-top:-6px}
-        .bt .bt-act{width:100%;border:0;border-radius:14px;background:var(--c);color:#fff;font-weight:700;font-size:15px;padding:13px;cursor:pointer}
+        .bt-card{background:var(--s);border-radius:26px;padding:20px 18px 18px;text-align:center;margin-top:4px}
+        .bt-lbl{display:block;font-size:13.5px;font-weight:600;color:var(--muted)}
+        .bt-big{display:block;font-family:var(--disp);font-size:40px;font-weight:600;letter-spacing:-0.02em;line-height:1.15;margin:4px 0 14px;font-variant-numeric:tabular-nums;color:var(--ink)}
+        .bt-sub{display:block;font-size:13px;color:var(--muted);margin-top:-8px}
+        .bt .bt-act{width:100%;border:0;border-radius:18px;background:var(--c);color:var(--t);font-weight:700;font-size:15.5px;padding:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+        .bt .bt-act.soft{background:#fff;color:var(--t);box-shadow:inset 0 0 0 1.5px var(--c)}
         .bt .bt-act:disabled{opacity:.4;cursor:default}
-        .bt .bt-act.light{background:#fff;color:var(--d)}
-        .bt .bt-act.small{font-size:13.5px;padding:11px}
-        .bt-two,.bt-three{display:flex;gap:8px}
-        .bt-two>*,.bt-three>*{flex:1}
-        .bt .bt-ghost{flex:0 0 96px;background:#fff;border:1px solid var(--line);border-radius:14px;font-weight:600;font-size:14px;padding:12px;cursor:pointer}
-        .bt .bt-ghost:disabled{opacity:.4;cursor:default}
+        .bt .bt-act.big{padding:19px;font-size:17px;border-radius:20px}
+        .bt-two,.bt-three{display:flex;gap:10px}
+        .bt-two>*,.bt-three>*{flex:1;min-width:0}
 
-        .bt-hintbox{border-radius:16px;padding:12px 14px;margin-top:12px;border:1px solid}
-        .bt-hintbox.ok{background:#EEF7F1;border-color:#CFE8D8}
-        .bt-hintbox.warn{background:#FFF6E5;border-color:#F4DDAE}
-        .bt-hintbox.alert{background:#FDEEEE;border-color:#F3CACA}
-        .bt-hintbox.calm{background:#F7F7FA;border-color:#E6E7EF}
-        .bt-hintbox strong{font-size:14.5px}
-        .bt-hintbox p{font-size:13.5px;line-height:1.5;margin-top:4px}
-        .bt-fc{margin-top:10px;background:#fff;border-radius:12px;padding:9px 12px;display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline}
-        .bt-fc span{font-size:12.5px;color:var(--muted)}
-        .bt-fc b{font-family:var(--disp);font-size:16px;color:var(--d);font-variant-numeric:tabular-nums}
-        .bt-fc em{grid-column:1/-1;font-style:normal;font-size:11px;color:var(--muted)}
-        .bt .bt-link{background:none;border:0;padding:6px 0 0;font-weight:700;font-size:13px;color:var(--c);cursor:pointer}
+        .bt-info{margin-top:14px;border-radius:22px;padding:14px 16px;background:#fff;border:1.5px solid var(--line)}
+        .bt-info.ok{border-color:#CDEBDD}
+        .bt-info.warn{border-color:#F6DDB2}
+        .bt-info.alert{border-color:#F4C9CF}
+        .bt-info strong{font-size:15px}
+        .bt-info p{font-size:13.5px;line-height:1.5;margin-top:3px;color:var(--muted)}
+        .bt .bt-tipline{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:0;border-radius:14px;background:var(--s);font-size:13.5px;font-weight:600;color:var(--t);cursor:pointer;text-align:left}
+        .bt-tiptxt{font-size:14px;line-height:1.6;padding:10px 2px 4px;color:var(--ink)}
 
-        .bt-nowtip{margin-top:12px;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
-        .bt-nowtop{display:flex;justify-content:space-between;align-items:center}
-        .bt-nowtop .bt-cap{margin:0}
-        .bt .bt-nowmain{display:block;width:100%;text-align:left;background:none;border:0;padding:2px 0 0;cursor:pointer}
-        .bt-nowmain strong{display:block;font-size:15px}
-        .bt-nowmain em{display:block;font-style:normal;font-size:12.5px;color:var(--muted)}
+        .bt-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+        .bt-kpis div{border-radius:18px;padding:12px 4px;text-align:center;background:#fff;border:1.5px solid var(--line)}
+        .bt-kpis strong{display:block;font-family:var(--disp);font-size:16.5px}
+        .bt-kpis span{display:block;font-size:11px;color:var(--muted);line-height:1.25;margin-top:2px}
 
-        .bt-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
-        .bt-kpis div{background:var(--s);border-radius:12px;padding:10px 4px;text-align:center}
-        .bt-kpis strong{display:block;font-family:var(--disp);font-size:16px}
-        .bt-kpis span{display:block;font-size:10.5px;color:var(--muted);line-height:1.25}
-
-        .bt-week{display:flex;gap:6px;align-items:flex-end}
+        .bt-week{display:flex;gap:8px;align-items:flex-end;margin-top:18px;padding:0 2px}
         .bt-wk{flex:1;display:flex;flex-direction:column;align-items:center}
-        .bt-wv{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-        .bt-wb{height:84px;width:100%;display:flex;flex-direction:column;justify-content:flex-end;margin:3px 0}
-        .bt-wb div:first-child{border-radius:6px 6px 0 0}
-        .bt-wb div:last-child{border-radius:0 0 4px 4px}
+        .bt-wb{height:70px;width:100%;display:flex;flex-direction:column;justify-content:flex-end}
+        .bt-wb div:first-child{border-radius:8px 8px 0 0}
+        .bt-wb div:last-child{border-radius:0 0 6px 6px}
         .bt-wb .night{background:var(--c)}
-        .bt-wb .day{background:#C3CAEB}
-        .bt-wk:not(.today) .bt-wb{opacity:.8}
-        .bt-wl{font-size:11px;font-weight:600;color:var(--muted)}
-        .bt-wk.today .bt-wl,.bt-wk.today .bt-wv{color:var(--d);font-weight:700}
-        .bt-legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:6px}
-        .bt-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-        .bt-legend i.night{background:var(--c)}
-        .bt-legend i.day{background:#C3CAEB}
-        .bt-legend span:last-child{margin-left:auto}
-        .bt-insights{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:4px 12px}
-        .bt-insights div{display:flex;justify-content:space-between;padding:8px 0;font-size:13.5px;border-top:1px solid var(--lineSoft)}
-        .bt-insights div:first-child{border-top:0}
-        .bt-insights span{color:var(--muted)}
-        .bt-insights b{font-variant-numeric:tabular-nums}
+        .bt-wb .day{background:var(--s)}
+        .bt-wk:not(.today) .bt-wb{opacity:.7}
+        .bt-wl{font-size:11px;font-weight:600;color:var(--muted);margin-top:5px}
+        .bt-wk.today .bt-wl{color:var(--t)}
 
-        .bt-listhead{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
-        .bt-listhead .bt-cap{margin:0}
-        .bt-listhead .bt-link{padding:0}
-        .bt-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--lineSoft);font-size:14px}
+        .bt-links{display:flex;justify-content:center;gap:8px;margin-top:18px;flex-wrap:wrap}
+        .bt .bt-links button{border:0;background:var(--s);color:var(--t);border-radius:999px;font-weight:600;font-size:13px;padding:9px 14px;cursor:pointer}
+        .bt-links.small{margin-top:10px;justify-content:flex-start}
+        .bt .bt-links.small button{font-size:12.5px;padding:7px 12px}
+        .bt .bt-textbtn{display:block;margin:14px auto 0;background:none;border:0;color:var(--t);font-weight:600;font-size:13.5px;cursor:pointer;padding:6px}
+        .bt .bt-textbtn.back{margin:4px 0 10px;padding:6px 0}
+        .bt-log{margin-top:10px}
+        .bt-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--lineSoft);font-size:14px}
         .bt-rt{flex:0 0 auto;font-weight:700;font-variant-numeric:tabular-nums;min-width:46px}
         .bt-rw{flex:1;min-width:0;color:var(--muted);font-size:13px}
-        .bt-row.live .bt-rw{color:var(--c);font-weight:600}
-        .bt-who{flex-shrink:0;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff}
-        .bt-who.papa{background:#3B6FB6}
-        .bt-who.mama{background:#C2547A}
-        .bt .bt-del{flex-shrink:0;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:15px;line-height:1;cursor:pointer}
+        .bt-who{flex-shrink:0;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700}
+        .bt-who.papa,.bt-whodot.papa{background:#DCE6F7;color:#3D5A88}
+        .bt-who.mama,.bt-whodot.mama{background:#F8DDE6;color:#8E4560}
+        .bt-whodot.beide{background:#EDE4F6;color:#6A4F94}
+        .bt .bt-del{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:0;background:var(--lineSoft);color:var(--muted);font-size:15px;line-height:1;cursor:pointer}
         .bt-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
-        .bt-dot.L,.bt-dot.R{background:#DE6249}
-        .bt-dot.F{background:#4655A8}
-        .bt-dot.B{background:#E4A23B}
-        .bt-dot.W{background:#9AA3B5}
-        .bt-add{background:var(--s);border-radius:14px;padding:12px;margin:8px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .bt-dot.L,.bt-dot.R{background:#F5B39C}
+        .bt-dot.F{background:#9AA6E6}
+        .bt-dot.B{background:#F7C58F}
+        .bt-dot.W{background:#C9C2D3}
+        .bt-add{background:var(--s);border-radius:18px;padding:12px;margin:10px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
         .bt-add label,.bt-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
-        .bt-add input,.bt-form input{font:600 14px var(--sans);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px;background:#fff;width:100%}
+        .bt-add input,.bt-form input,.bt-inrow input{font:500 15px var(--sans);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:11px 12px;background:#fff;width:100%}
         .bt-add .bt-act{grid-column:1/-1}
-
-        .bt-seg{display:flex;gap:3px;background:var(--s);border-radius:12px;padding:4px;margin-top:14px}
-        .bt .bt-seg button{flex:1;border:0;background:none;border-radius:9px;font-weight:600;font-size:12.5px;padding:8px 0;cursor:pointer;color:var(--muted)}
-        .bt .bt-seg button.on{background:#fff;color:var(--d);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-        .bt-panel{padding:12px 0 2px}
-        .bt-side{font-size:13.5px;margin-bottom:10px;color:var(--muted)}
-        .bt-side.top{margin:10px 0 0}
-        .bt-side strong{color:var(--d)}
-        .bt-steprow{display:flex;align-items:center;justify-content:space-between;font-size:14px;margin-bottom:10px}
-        .bt-stepper{display:flex;align-items:center;gap:8px}
-        .bt .bt-stepper button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:17px;line-height:1;cursor:pointer}
-        .bt-stepper output{font-weight:700;min-width:58px;text-align:center}
-        .bt-presets,.bt-foods{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-        .bt .bt-presets button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;font-weight:600;font-size:13px;padding:8px 0;cursor:pointer}
-        .bt .bt-foods button{flex:1 1 30%;border:1px solid var(--line);background:#fff;border-radius:10px;font-weight:600;font-size:12.5px;padding:8px 4px;cursor:pointer}
-        .bt .bt-presets button.on,.bt .bt-foods button.on{background:var(--c);border-color:var(--c);color:#fff}
-        .bt-foods small{font-size:10px;font-weight:700;color:var(--c)}
-        .bt-foods button.on small{color:#fff}
-        .bt-tried{display:flex;flex-wrap:wrap;gap:6px}
-        .bt-tried span{background:var(--s);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600}
-        .bt-tried em{display:block;font-style:normal;font-weight:400;font-size:11px;color:var(--muted)}
-        .bt-saved{margin-top:10px;background:#EEF7F1;border:1px solid #CFE8D8;border-radius:12px;padding:9px 12px;font-size:13px;color:#1B6B3F}
-
-        .bt-chips{display:flex;gap:5px;margin-bottom:10px}
-        .bt .bt-chips button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;font-weight:700;font-size:12px;padding:9px 0;cursor:pointer;white-space:nowrap}
-        .bt .bt-chips button.on{background:var(--c);border-color:var(--c);color:#fff}
-        .bt-agebox{background:var(--s);border-radius:16px;padding:12px}
-        .bt-agebox p{font-size:13.5px;line-height:1.5}
-        .bt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-        .bt-stats div{background:#fff;border-radius:10px;padding:8px 4px;text-align:center}
-        .bt-stats strong{display:block;font-family:var(--disp);font-size:14.5px}
-        .bt-stats span{display:block;font-size:10.5px;color:var(--muted);line-height:1.25}
-        .bt-cats{display:flex;gap:6px;overflow-x:auto;margin:14px -14px 6px;padding:0 14px 4px;scrollbar-width:none}
-        .bt-cats::-webkit-scrollbar{display:none}
-        .bt .bt-cats button{flex-shrink:0;border:1px solid var(--line);background:#fff;border-radius:999px;font-weight:600;font-size:12.5px;padding:7px 12px;cursor:pointer}
-        .bt .bt-cats button.on{background:var(--c);border-color:var(--c);color:#fff}
-        .bt-tip{border-bottom:1px solid var(--lineSoft)}
-        .bt-tiphead{display:flex;align-items:center;gap:6px}
-        .bt .bt-tipmain{flex:1;min-width:0;text-align:left;background:none;border:0;padding:11px 0;cursor:pointer}
-        .bt-tipmain strong{display:block;font-size:14.5px;line-height:1.3}
-        .bt-tipmain em,.bt-item em{display:block;font-style:normal;font-size:12.5px;color:var(--muted)}
-        .bt-tip.open .bt-tipmain strong{color:var(--c)}
-        .bt .bt-heart{flex-shrink:0;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:15px;color:#C9CCDA;cursor:pointer}
-        .bt .bt-heart.on{color:#E0527A;border-color:#F3C1CF;background:#FDF0F4}
-        .bt-tiptxt{font-size:14px;line-height:1.55;padding:6px 0 10px}
-        .bt-stance{background:var(--d);color:#fff;border-radius:14px;padding:12px 14px;margin-top:16px}
-        .bt-stance strong{font-size:13.5px}
-        .bt-stance p{font-size:13.5px;opacity:.85;margin-top:3px;line-height:1.5}
-        .bt .bt-fold{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;font-size:14px;cursor:pointer;text-align:left}
-        .bt-fold span{color:var(--c);font-size:18px}
-        .bt-safe{list-style:none;margin:6px 0 0;padding:0}
-        .bt-safe li{position:relative;padding:7px 0 7px 24px;font-size:14px;border-bottom:1px solid var(--lineSoft)}
-        .bt-safe li::before{content:"✓";position:absolute;left:2px;color:var(--c);font-weight:700}
         .bt-item{display:flex;gap:11px;align-items:flex-start;padding:10px 2px;border-bottom:1px solid var(--lineSoft);cursor:pointer}
         .bt-item input{width:19px;height:19px;accent-color:var(--c);margin:2px 0 0;flex-shrink:0}
         .bt-item strong{display:block;font-size:14.5px;line-height:1.3}
+        .bt-item em{display:block;font-style:normal;font-size:12.5px;color:var(--muted)}
         .bt-item.done strong{text-decoration:line-through;color:var(--muted)}
-        .bt-yay{margin-top:14px;text-align:center;font-weight:600;color:var(--c)}
+        .bt-yay{margin-top:12px;text-align:center;font-weight:600;color:var(--t)}
 
-        .bt-scen{display:flex;flex-direction:column;gap:6px}
-        .bt .bt-scen button{border:1px solid var(--line);background:#fff;border-radius:12px;font-weight:600;font-size:14px;padding:11px 12px;cursor:pointer;text-align:left}
-        .bt .bt-scen button.on{background:var(--c);border-color:var(--c);color:#fff}
-        .bt-bar{height:6px;background:var(--s);border-radius:3px;overflow:hidden;margin-bottom:8px}
-        .bt-bar div{height:100%;background:var(--c);transition:width .2s}
-        .bt-sos{background:var(--s);border-radius:18px;padding:20px 18px;margin:6px 0 10px;min-height:170px}
-        .bt-sos.stop{background:#FDEEEE;border:1px solid #F3CACA}
+        .bt-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+        .bt .bt-tiles button{border:1.5px solid var(--line);background:#fff;border-radius:22px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700;font-size:14.5px;color:var(--t);cursor:pointer}
+        .bt .bt-tiles button.on{background:var(--s);border-color:var(--c)}
+        .bt-sheet{margin-top:12px;background:var(--s);border-radius:22px;padding:14px}
+        .bt-presets,.bt-foods{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+        .bt .bt-presets button,.bt .bt-foods button{flex:1 1 20%;border:0;background:#fff;border-radius:12px;font-weight:600;font-size:13px;padding:10px 4px;cursor:pointer}
+        .bt .bt-foods button{flex-basis:30%}
+        .bt .bt-presets button.on,.bt .bt-foods button.on{background:var(--c);color:var(--t)}
+        .bt-foods small{font-size:10px;font-weight:700;color:var(--t)}
+        .bt-saved{margin-top:12px;background:#EEF8F3;border-radius:14px;padding:10px 12px;font-size:13px;color:#2F6B55}
+
+        .bt-inrow{display:flex;gap:8px;margin-top:6px}
+        .bt-inrow input{flex:1;min-width:0}
+        .bt .bt-inrow .bt-act{width:50px;flex:0 0 50px;font-size:24px;padding:0;line-height:1}
+        .bt-optgroup{display:flex;background:#fff;border-radius:14px;padding:3px;gap:3px}
+        .bt-sheet .bt-optgroup+.bt-optgroup{margin-top:8px}
+        .bt .bt-optgroup button{flex:1;border:0;background:none;border-radius:11px;font-weight:600;font-size:13px;padding:9px 0;cursor:pointer;color:var(--muted)}
+        .bt .bt-optgroup button.on{background:var(--c);color:var(--t)}
+        .bt-sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+        .bt .bt-sugg button{border:0;background:var(--s);border-radius:999px;font-weight:600;font-size:12.5px;color:var(--t);padding:7px 11px;cursor:pointer}
+        .bt-grouphead{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+        .bt-grouphead .bt-cap{margin:0}
+        .bt-grouphead .bt-textbtn{margin:0;padding:0;font-size:12.5px}
+        .bt-todo{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--lineSoft)}
+        .bt .bt-check{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:2px solid var(--c);background:#fff;cursor:pointer;color:var(--t);font-weight:700;font-size:13px;line-height:1}
+        .bt .bt-check.on{background:var(--c)}
+        .bt-tdtxt{flex:1;min-width:0;font-size:15px;line-height:1.3}
+        .bt-tdtxt em{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
+        .bt-todo.done .bt-tdt{color:var(--muted);text-decoration:line-through}
+        .bt-whodot{flex-shrink:0;border-radius:999px;font-size:10.5px;font-weight:700;padding:3px 7px}
+        .bt .bt-whobtn{flex-shrink:0;border:0;border-radius:999px;font-weight:700;font-size:11px;padding:5px 10px;cursor:pointer}
+        .bt .bt-whobtn.papa{background:#DCE6F7;color:#3D5A88}
+        .bt .bt-whobtn.mama{background:#F8DDE6;color:#8E4560}
+        .bt .bt-whobtn.beide{background:#EDE4F6;color:#6A4F94}
+        .bt-split{display:flex;gap:4px;border-radius:14px;overflow:hidden;margin-top:24px}
+        .bt-split div{padding:9px 12px;font-size:12.5px;font-weight:700;white-space:nowrap;min-width:max-content}
+        .bt-split .papa{background:#DCE6F7;color:#3D5A88}
+        .bt-split .mama{background:#F8DDE6;color:#8E4560;text-align:right}
+
+        .bt-cats{display:flex;gap:6px;overflow-x:auto;margin:0 -18px 8px;padding:0 18px 4px;scrollbar-width:none}
+        .bt-cats::-webkit-scrollbar{display:none}
+        .bt .bt-cats button{flex-shrink:0;border:0;background:var(--lineSoft);border-radius:999px;font-weight:600;font-size:13px;padding:8px 13px;cursor:pointer;color:var(--muted)}
+        .bt .bt-cats button.on{background:var(--c);color:var(--t)}
+        .bt-tip{border-radius:20px;margin-top:8px;background:#fff;border:1.5px solid var(--line);padding:0 14px}
+        .bt-tip.open{background:var(--s);border-color:var(--s)}
+        .bt .bt-tipmain{display:block;width:100%;text-align:left;background:none;border:0;padding:13px 0;cursor:pointer}
+        .bt-tipmain strong{display:block;font-size:15px;line-height:1.3}
+        .bt-tipmain em{display:block;font-style:normal;font-size:12.5px;color:var(--muted);margin-top:2px}
+        .bt-favdot{color:#E58AA8}
+        .bt-tip .bt-tiptxt{padding:0 0 4px}
+        .bt-tip .bt-textbtn{margin:4px 0 10px;padding:4px 0}
+        .bt-safe{list-style:none;margin:6px 0 0;padding:0}
+        .bt-safe li{position:relative;padding:8px 0 8px 24px;font-size:14px;border-bottom:1px solid var(--lineSoft)}
+        .bt-safe li::before{content:"✓";position:absolute;left:2px;color:var(--t);font-weight:700}
+
+        .bt-scen{display:flex;flex-direction:column;gap:8px}
+        .bt .bt-scen button{border:1.5px solid var(--line);background:#fff;border-radius:18px;font-weight:600;font-size:15px;padding:14px 16px;cursor:pointer;text-align:left}
+        .bt .bt-scen button.on{background:var(--s);border-color:var(--c);color:var(--t)}
+        .bt-sos{background:var(--s);border-radius:24px;padding:18px;margin:14px 0 12px;min-height:170px}
+        .bt-sos.stop{background:#FDEEF0}
         .bt-sos h4{font-family:var(--disp);font-size:21px;font-weight:600;margin:0;letter-spacing:-0.01em}
-        .bt-sos p{margin-top:10px;font-size:15px;line-height:1.55}
-        .bt-help{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-        .bt-help strong{font-size:13.5px}
-        .bt-help p{font-size:13px;line-height:1.5;color:var(--muted);margin-top:3px}
+        .bt-sos p{margin-top:8px;font-size:15px;line-height:1.55}
+        .bt-help{margin-top:16px;font-size:12.5px;line-height:1.5;color:var(--muted);text-align:center}
         .bt-help b{color:var(--ink)}
 
         .bt-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-        .bt-data{background:var(--s);border-radius:14px;padding:12px}
-        .bt-data p{font-size:13px;line-height:1.5;margin-bottom:10px}
-        .bt-data .bt-hint{margin:8px 0 0}
-        .bt .bt-ghost.wide{flex:1}
-        .bt-confirm span{display:block;font-weight:600;font-size:13.5px;margin-bottom:8px}
-        .bt-report{white-space:pre-wrap;font:12.5px/1.5 var(--sans);background:var(--s);border-radius:14px;padding:12px;margin:0 0 10px;color:var(--ink)}
-        .bt-roadmap{margin-top:18px;border:1px dashed var(--c);border-radius:14px;padding:12px 14px}
-        .bt-roadmap strong{font-size:13.5px;color:var(--d)}
+        .bt-report{white-space:pre-wrap;font:12.5px/1.5 var(--sans);background:var(--s);border-radius:18px;padding:12px;margin:0 0 10px;color:var(--ink)}
+        .bt-roadmap{margin-top:22px;border:1.5px dashed var(--c);border-radius:18px;padding:12px 14px}
+        .bt-roadmap strong{font-size:13.5px;color:var(--t)}
         .bt-roadmap ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.55}
-
-        .bt-iam{display:flex;align-items:center;gap:10px;margin-top:12px}
-        .bt-iam>span{font-size:12.5px;color:var(--muted);flex-shrink:0}
-        .bt-iam .bt-chips{flex:1;margin:0}
-        .bt-newtodo{margin-top:12px;background:var(--s);border-radius:16px;padding:12px}
-        .bt-inrow{display:flex;gap:8px}
-        .bt-inrow input{flex:1;min-width:0;font:500 14.5px var(--sans);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff}
-        .bt .bt-inrow .bt-act{width:46px;flex:0 0 46px;font-size:22px;padding:0;line-height:1}
-        .bt-opts{display:flex;gap:8px;margin-top:8px}
-        .bt-optgroup{flex:1;display:flex;background:#fff;border:1px solid var(--line);border-radius:10px;padding:2px}
-        .bt .bt-optgroup button{flex:1;border:0;background:none;border-radius:8px;font-weight:600;font-size:11.5px;padding:6px 0;cursor:pointer;color:var(--muted)}
-        .bt .bt-optgroup button.on{background:var(--c);color:#fff}
-        .bt-daily{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);margin-top:8px;cursor:pointer}
-        .bt-daily input{accent-color:var(--c);margin:0}
-        .bt-sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #fff}
-        .bt .bt-sugg button{border:1px dashed var(--c);background:#fff;border-radius:999px;font-weight:600;font-size:12px;color:var(--d);padding:6px 10px;cursor:pointer}
-        .bt-todo{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--lineSoft)}
-        .bt-todo input{width:20px;height:20px;accent-color:var(--c);margin:0;flex-shrink:0;cursor:pointer}
-        .bt-tdtxt{flex:1;min-width:0;font-size:14.5px;line-height:1.3}
-        .bt-tdtxt em{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
-        .bt-todo.done .bt-tdt{color:var(--muted);text-decoration:line-through}
-        .bt .bt-whobtn{flex-shrink:0;border:0;border-radius:999px;font-weight:700;font-size:11px;padding:4px 9px;cursor:pointer;color:#fff}
-        .bt .bt-whobtn.papa{background:#3B6FB6}
-        .bt .bt-whobtn.mama{background:#C2547A}
-        .bt .bt-whobtn.beide{background:linear-gradient(90deg,#3B6FB6,#C2547A)}
-        .bt-split{display:flex;gap:4px;border-radius:12px;overflow:hidden}
-        .bt-split div{padding:9px 10px;font-size:12.5px;font-weight:700;color:#fff;white-space:nowrap;min-width:max-content}
-        .bt-split .papa{background:#3B6FB6}
-        .bt-split .mama{background:#C2547A;text-align:right}
-        .bt-nav{display:flex;border-top:1px solid var(--line);background:#fff;padding:6px 4px 8px}
-        .bt-splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;color:#fff;cursor:pointer;
-          background:linear-gradient(150deg,#FF9A62 0%,#D2477A 48%,#3F4BA6 100%);background-size:160% 160%;
-          animation:bt-sky 1.9s ease-out both;transition:opacity .45s ease}
-        .bt-splash.out{opacity:0;pointer-events:none}
-        .bt-splash-in{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding-bottom:6vh}
-        .bt-splash-logo{border-radius:26px;box-shadow:0 18px 40px rgba(30,20,60,.35),0 0 0 3px rgba(255,255,255,.5);animation:bt-pop .7s cubic-bezier(.2,1.4,.4,1) both,bt-beat .5s ease-in-out .85s 1}
-        .bt-splash-ring{position:absolute;top:52px;left:50%;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:30px;border:2px solid rgba(255,255,255,.7);animation:bt-ring 1.1s ease-out .55s both}
-        .bt-splash-name{margin-top:22px;font-family:var(--disp);font-size:36px;font-weight:700;letter-spacing:-0.02em;line-height:1.1;animation:bt-up .55s ease-out .3s both}
-        .bt-splash-by{margin-top:12px;min-height:34px;padding:6px 16px;border-radius:999px;background:rgba(255,255,255,.2);font-size:17px;font-weight:700;letter-spacing:.01em;animation:bt-up .55s ease-out .5s both}
-        .bt-splash-by:empty,.bt-splash-by.none{background:none}
-        @keyframes bt-sky{from{background-position:0% 0%}to{background-position:100% 100%}}
-        @keyframes bt-pop{0%{opacity:0;transform:scale(.5) rotate(-12deg)}100%{opacity:1;transform:none}}
-        @keyframes bt-beat{0%,100%{transform:scale(1)}35%{transform:scale(1.08)}65%{transform:scale(.98)}}
-        @keyframes bt-ring{0%{opacity:0;transform:scale(1)}20%{opacity:.8}100%{opacity:0;transform:scale(1.9)}}
-        @keyframes bt-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-        @media (prefers-reduced-motion:reduce){.bt-splash,.bt-splash *{animation:none!important}}
         .bt-legal{margin-top:18px;font-size:11px;line-height:1.5;color:var(--muted);text-align:center}
         .bt-legal a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 
+        .bt-nav{display:flex;border-top:1px solid var(--line);background:#FFFDFC;padding:8px 6px 10px}
+        .bt .bt-nav button{flex:1;min-width:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 0;cursor:pointer;color:#A69FB0;font-size:11px;font-weight:600}
+        .bt-navic{display:grid;place-items:center;width:44px;height:30px;border-radius:999px;transition:background .2s}
+        .bt .bt-nav button.on{color:var(--ic)}
+        .bt-nav button.on .bt-navic{background:var(--ib)}
+
+        /* ---------- Nachtmodus: dunkel, warm, nur das Nötigste ---------- */
+        .bt.night{background:#1D1928;border-color:#1D1928}
+        .bt-night{display:flex;flex-direction:column;flex:1;min-height:0;color:#F1E1D3}
+        .bt-ntop{display:flex;align-items:center;gap:10px;padding:16px 16px 10px}
+        .bt-ntop svg{opacity:.85}
+        .bt-ntitle{flex:1;min-width:0}
+        .bt-ntitle strong{display:block;font-family:var(--disp);font-size:18px}
+        .bt-ntitle span{display:block;font-size:12.5px;color:#B5A6A0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .bt .bt-nday{border:0;background:#2C2539;color:#F1E1D3;border-radius:999px;font-weight:600;font-size:13px;padding:8px 12px;display:flex;align-items:center;gap:6px;cursor:pointer}
+        .bt-nbody{padding:4px 16px 20px;height:640px;overflow-y:auto}
+        .bt-ncard{background:#2A2436;border-radius:26px;padding:16px;margin-top:12px;text-align:center}
+        .bt-ncard .bt-two+.bt-act{margin-top:10px}
+        .bt-nlbl{display:block;font-size:14px;color:#C9B8AE;margin-bottom:12px}
+        .bt-nbig{display:block;font-family:var(--disp);font-size:44px;font-weight:600;line-height:1.1;margin:-4px 0 14px;font-variant-numeric:tabular-nums;color:#FBE9DC}
+        .bt.night .bt-act{background:#F2C3A7;color:#3A2418}
+        .bt.night .bt-act.soft{background:#3A3249;color:#F1E1D3;box-shadow:none}
+        .bt.night .bt-saved{background:#24372F;color:#BFE3D1}
+        .bt .bt-nsos{display:block;width:100%;margin-top:16px;background:none;border:0;color:#C9B8AE;font-size:14px;font-weight:600;padding:10px;cursor:pointer}
+
+        .bt-splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;color:#3A3346;cursor:pointer;
+          background:linear-gradient(150deg,#FFE0CF 0%,#FBCFDD 50%,#D6DBF7 100%);background-size:160% 160%;
+          animation:bt-sky 1.9s ease-out both;transition:opacity .45s ease}
+        .bt-splash.out{opacity:0;pointer-events:none}
+        .bt-splash-in{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding-bottom:6vh}
+        .bt-splash-logo{border-radius:26px;box-shadow:0 18px 40px rgba(120,90,130,.25);animation:bt-pop .7s cubic-bezier(.2,1.4,.4,1) both,bt-beat .5s ease-in-out .85s 1}
+        .bt-splash-ring{position:absolute;top:52px;left:50%;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:30px;border:2px solid rgba(255,255,255,.9);animation:bt-ring 1.1s ease-out .55s both}
+        .bt-splash-name{margin-top:22px;font-family:var(--disp);font-size:36px;font-weight:700;letter-spacing:-0.02em;line-height:1.1;animation:bt-up .55s ease-out .3s both}
+        .bt-splash-by{margin-top:12px;min-height:34px;padding:6px 16px;border-radius:999px;background:rgba(255,255,255,.7);font-size:17px;font-weight:700;letter-spacing:.01em;color:#6A4F94;animation:bt-up .55s ease-out .5s both}
+        .bt-splash-by.none{background:none}
+        @keyframes bt-sky{from{background-position:0% 0%}to{background-position:100% 100%}}
+        @keyframes bt-pop{0%{opacity:0;transform:scale(.5) rotate(-12deg)}100%{opacity:1;transform:none}}
+        @keyframes bt-beat{0%,100%{transform:scale(1)}35%{transform:scale(1.08)}65%{transform:scale(.98)}}
+        @keyframes bt-ring{0%{opacity:0;transform:scale(1)}20%{opacity:.9}100%{opacity:0;transform:scale(1.9)}}
+        @keyframes bt-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+        @media (prefers-reduced-motion:reduce){.bt-splash,.bt-splash *{animation:none!important}}
+
         /* Eigenständige App-Ansicht (/babytakt): füllt den Bildschirm wie eine echte App */
         .bt.full{max-width:none;height:100vh;height:100dvh;border:0;border-radius:0;box-shadow:none}
-        .bt.full .bt-top{padding-top:calc(14px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
-        .bt.full .bt-body{flex:1;height:auto;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-        .bt.full .bt-nav{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+        .bt.full .bt-top,.bt.full .bt-ntop{padding-top:calc(14px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+        .bt.full .bt-body,.bt.full .bt-nbody{flex:1;height:auto;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+        .bt.full .bt-nbody{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+        .bt.full .bt-nav{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
         .bt.full input,.bt.full select{font-size:16px}
         @media (min-width:600px){
-          .bt.full{max-width:430px;height:calc(100dvh - 48px);margin:24px auto;border-radius:28px;box-shadow:0 24px 60px rgba(42,29,23,.18);border:1px solid var(--line)}
+          .bt.full{max-width:430px;height:calc(100dvh - 48px);margin:24px auto;border-radius:28px;box-shadow:0 24px 60px rgba(58,51,70,.15);border:1px solid var(--line)}
         }
-        .bt .bt-nav button{flex:1;min-width:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer;color:#9AA0AE;font-size:10.5px;font-weight:600;white-space:nowrap}
-        .bt .bt-nav button.on{color:var(--ic)}
-        .bt-nav button svg{transition:transform .15s}
-        .bt-nav button.on svg{transform:translateY(-1px)}
       `}</style>
     </div>
   );

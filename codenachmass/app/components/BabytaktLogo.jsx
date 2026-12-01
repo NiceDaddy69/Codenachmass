@@ -7,9 +7,9 @@ export default function BabytaktLogo({ size = 32, title = "Babytakt" }) {
     <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={title} style={{ display: "block", flexShrink: 0 }}>
       <defs>
         <linearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FF9A62" />
-          <stop offset="0.5" stopColor="#D2477A" />
-          <stop offset="1" stopColor="#3F4BA6" />
+          <stop offset="0" stopColor="#FFC2A6" />
+          <stop offset="0.5" stopColor="#F6A9C4" />
+          <stop offset="1" stopColor="#A9B3EE" />
         </linearGradient>
         <mask id={`m${id}`}>
           <rect width="64" height="64" fill="#fff" />

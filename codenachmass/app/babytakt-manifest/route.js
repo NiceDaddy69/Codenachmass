@@ -16,8 +16,8 @@ export function GET(request) {
     start_url: start,
     scope: "/babytakt",
     display: "standalone",
-    background_color: "#D2477A",
-    theme_color: "#4655A8",
+    background_color: "#FBCFDD",
+    theme_color: "#F1F3FD",
     icons: [
       { src: "/babytakt-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
       { src: "/babytakt-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },

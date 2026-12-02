@@ -41,7 +41,7 @@ export default function MusterBabytakt({ searchParams }) {
               <li><strong>To-dos:</strong> eine gemeinsame Liste für beide Eltern — wer macht was, was ist heute noch offen, was wiederholt sich täglich, und wer hat diese Woche was übernommen</li>
               <li><strong>Tipps:</strong> über 20 Tipps zu Schlaf, Essen und dem Papa-Alltag, passend zum Alter des Babys, zum Merken</li>
               <li><strong>SOS:</strong> Schritt für Schritt durch drei typische Situationen, von „schläft nicht ein“ bis „weint und ist kaum zu beruhigen“</li>
-              <li><strong>Baby:</strong> Geburtsdatum einmal eintragen, alles passt sich an — plus Bericht für Hebamme und Kinderarzt per Knopfdruck</li>
+              <li><strong>Persönlich:</strong> Foto und Geburtsdatum des Babys eintragen, alles passt sich an — dazu ein Nachtmodus mit nur dem Nötigsten und ein Bericht für Hebamme und Kinderarzt</li>
             </ul>
             <div className="next">
               <h2>Was daraus mit dir wird</h2>

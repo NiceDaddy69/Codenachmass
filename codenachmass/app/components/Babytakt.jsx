@@ -273,8 +273,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [todoIdeas, setTodoIdeas] = useState(false);
   const [todoEdit, setTodoEdit] = useState(false);
   const [todoDone, setTodoDone] = useState(false);
-  const [nightPref, setNightPref] = useState("auto"); // "auto" | "aus"
-  const [nightManual, setNightManual] = useState(null); // null = automatisch, true/false = von Hand
+  const [night, setNight] = useState(false); // Nachtmodus: nur von Hand über den Mond, wird gemerkt
+  const [photo, setPhoto] = useState(null); // Foto vom Baby, verkleinert, nur auf dem Gerät
+  const [nightBottle, setNightBottle] = useState(false);
   const [ml, setMl] = useState(120);
   const [food, setFood] = useState(2);
   const [gram, setGram] = useState(50);
@@ -321,7 +322,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
       setSleeps(v.sleeps); setSleepStart(v.sleepStart ?? null); setFeeds(v.feeds || []); setDiapers(v.diapers || []);
       setFeedRun(v.feedRun ?? null); setFav(v.fav || {}); setDone(v.done || {}); setIsSample(!!v.isSample);
       setTodos(Array.isArray(v.todos) ? v.todos : sampleTodos(t));
-      if (v.nightPref) setNightPref(v.nightPref);
+      setNight(!!v.night); setPhoto(v.photo || null);
     } else fillSample(t);
     setNow(t); setReady(true);
     if (fullscreen) {
@@ -334,8 +335,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   // Jede Änderung sofort auf dem Gerät sichern
   useEffect(() => {
     if (!ready) return;
-    setPersist(store({ baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, nightPref }));
-  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, nightPref]);
+    setPersist(store({ baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo }));
+  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo]);
   const resetTo = (kind) => {
     wipe();
     if (kind === "leer") {
@@ -527,10 +528,32 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
 
   // ---------- Nachtmodus
   const hourNow = now ? new Date(now).getHours() : 12;
-  const nightHours = hourNow >= 20 || hourNow < 6;
-  const nightOn = !!now && tab !== "baby" && (nightManual !== null ? nightManual : nightPref === "auto" && nightHours);
+  const nightOn = !!now && tab !== "baby" && night;
+  const [greet, greetSub] = hourNow >= 5 && hourNow < 11 ? ["Guten Morgen", `Bereit für den Tag mit ${babyName}?`]
+    : hourNow >= 11 && hourNow < 17 ? ["Hallo", "Schön, dass ihr da seid."]
+    : hourNow >= 17 && hourNow < 22 ? ["Guten Abend", `Wie war euer Tag mit ${babyName}?`]
+    : ["Hallo, Nachtschicht", "Ihr macht das großartig."];
+  // Foto: quadratisch zuschneiden und verkleinern, damit es klein im Gerätespeicher liegt
+  const onPhoto = (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      const size = 320, k = Math.min(img.width, img.height);
+      const c = document.createElement("canvas"); c.width = size; c.height = size;
+      c.getContext("2d").drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, size, size);
+      setPhoto(c.toDataURL("image/jpeg", 0.82)); URL.revokeObjectURL(url);
+      setSaved(`Foto von ${babyName} gespeichert – nur auf diesem Handy.`);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); setSaved("Das Foto konnte leider nicht geladen werden."); };
+    img.src = url;
+  };
+  const Avatar = ({ size }) => (photo
+    ? <img className="bt-ava" src={photo} alt={`Foto von ${babyName}`} width={size} height={size} />
+    : <span className="bt-ava empty" style={{ width: size, height: size }}>{babyName.slice(0, 1)}</span>);
   const sinceFeed = lastFeed ? now - lastFeed.t - lastFeed.d : null;
-  const quickBottle = () => { saveBottle(); };
 
   const SleepButton = ({ big }) => (sleepStart
     ? <button className={"bt-act" + (big ? " big" : "")} onClick={stopSleep}>{ICON_SUN} Aufgewacht</button>
@@ -553,9 +576,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
       {nightOn && (
         <div className="bt-night">
           <div className="bt-ntop">
-            <BabytaktLogo size={30} />
+            {photo ? <Avatar size={34} /> : <BabytaktLogo size={30} />}
             <div className="bt-ntitle"><strong>Nachtmodus</strong><span>{clock(now)} Uhr{byText ? ` · ${byText}` : ""}</span></div>
-            <button className="bt-nday" onClick={() => setNightManual(false)}>{ICON_SUN} Tag</button>
+            <button className="bt-nday" onClick={() => setNight(false)}>{ICON_SUN} Tag</button>
           </div>
           <div className="bt-nbody">
             <div className="bt-ncard">
@@ -576,12 +599,29 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 </>
               ) : (
                 <>
-                  <span className="bt-nlbl">{lastFeed ? `Zuletzt getrunken vor ${hm(sinceFeed)}` : "Trinken"}{nextSide ? ` · jetzt ${nextSide}` : ""}</span>
+                  <span className="bt-nlbl">{lastFeed ? (sinceFeed < MIN ? "Gerade getrunken" : `Zuletzt getrunken vor ${hm(sinceFeed)}`) : "Trinken"}{nextSide ? ` · jetzt ${nextSide}` : ""}</span>
                   <div className="bt-two">
                     <button className={"bt-act big" + (nextSide === "links" ? "" : " soft")} onClick={() => startStill("L")}>Stillen links</button>
                     <button className={"bt-act big" + (nextSide === "rechts" ? "" : " soft")} onClick={() => startStill("R")}>Stillen rechts</button>
                   </div>
-                  <button className="bt-act soft big" onClick={quickBottle}>Fläschchen · {ml} ml</button>
+                  {!nightBottle ? (
+                    <button className="bt-act soft big" onClick={() => setNightBottle(true)}>Fläschchen</button>
+                  ) : (
+                    <div className="bt-nbottle">
+                      <div className="bt-stepbig">
+                        <button onClick={() => setMl((m) => Math.max(10, m - 10))} aria-label="10 ml weniger">–</button>
+                        <output>{ml} ml</output>
+                        <button onClick={() => setMl((m) => Math.min(400, m + 10))} aria-label="10 ml mehr">+</button>
+                      </div>
+                      <div className="bt-presets">
+                        {[30, 60, 90, 120, 150, 180].map((v) => <button key={v} className={ml === v ? "on" : ""} onClick={() => setMl(v)}>{v}</button>)}
+                      </div>
+                      <div className="bt-two">
+                        <button className="bt-act soft big" onClick={() => setNightBottle(false)}>Abbrechen</button>
+                        <button className="bt-act big" onClick={() => { saveBottle(); setNightBottle(false); }}>{ml} ml speichern</button>
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -596,7 +636,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
             </div>
 
             {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
-            <button className="bt-nsos" onClick={() => { setNightManual(false); go("sos"); }}>Baby beruhigt sich nicht? Zur Soforthilfe →</button>
+            <button className="bt-nsos" onClick={() => { setNight(false); go("sos"); }}>Baby beruhigt sich nicht? Zur Soforthilfe →</button>
           </div>
         </div>
       )}
@@ -610,8 +650,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
               <span className="bt-by">{byText || " "}</span>
             </div>
             <div className="bt-topr">
-              {now && <button className="bt-moon" onClick={() => setNightManual(true)} aria-label="Nachtmodus einschalten">{ICON_MOON}</button>}
-              {now && <button className="bt-chip" onClick={() => go("baby")}>{babyName} · {ageText}</button>}
+              {now && <button className="bt-moon" onClick={() => setNight(true)} aria-label="Nachtmodus einschalten">{ICON_MOON}</button>}
+              {now && <button className="bt-chip" onClick={() => go("baby")}>{photo && <Avatar size={22} />}<span>{babyName} · {ageText}</span></button>}
             </div>
           </div>
 
@@ -621,6 +661,12 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
             {/* ======================= SCHLAF ======================= */}
             {now && tab === "schlaf" && (
               <>
+                <div className="bt-hello">
+                  <div><strong>{greet}!</strong><span>{greetSub}</span></div>
+                  <button className="bt-hellopic" onClick={() => go("baby")} aria-label={photo ? `Foto von ${babyName} ändern` : `Foto von ${babyName} hinzufügen`}>
+                    {photo ? <Avatar size={64} /> : <span className="bt-addpic">+ Foto</span>}
+                  </button>
+                </div>
                 <div className="bt-card">
                   <span className="bt-lbl">{sleepStart ? `Schläft seit ${clock(sleepStart)}` : lastEnd ? `Wach seit ${clock(lastEnd)}` : "Bereit"}</span>
                   <strong className="bt-big">{sleepStart ? stopwatch(now - sleepStart) : lastEnd ? hm(now - lastEnd) : "–"}</strong>
@@ -739,8 +785,13 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 )}
                 {!feedRun && mode === "flasche" && (
                   <div className="bt-sheet">
+                    <div className="bt-stepbig">
+                      <button onClick={() => setMl((m) => Math.max(10, m - 10))} aria-label="10 ml weniger">–</button>
+                      <output>{ml} ml</output>
+                      <button onClick={() => setMl((m) => Math.min(400, m + 10))} aria-label="10 ml mehr">+</button>
+                    </div>
                     <div className="bt-presets">
-                      {[90, 120, 150, 180].map((v) => <button key={v} className={ml === v ? "on" : ""} onClick={() => setMl(v)}>{v} ml</button>)}
+                      {[30, 60, 90, 120, 150, 180].map((v) => <button key={v} className={ml === v ? "on" : ""} onClick={() => setMl(v)}>{v}</button>)}
                     </div>
                     <button className="bt-act" onClick={() => { saveBottle(); setMode(null); }}>{ml} ml speichern</button>
                   </div>
@@ -927,6 +978,17 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
             {now && tab === "baby" && (
               <>
                 <button className="bt-textbtn back" onClick={() => go("schlaf")}>← Zurück</button>
+                <div className="bt-picrow">
+                  <Avatar size={84} />
+                  <div>
+                    <label className="bt-act soft bt-picbtn">
+                      {photo ? "Foto ändern" : "Foto hinzufügen"}
+                      <input type="file" accept="image/*" onChange={onPhoto} />
+                    </label>
+                    {photo && <button className="bt-textbtn" onClick={() => setPhoto(null)}>Foto entfernen</button>}
+                    <p className="bt-hint small">Bleibt nur auf diesem Handy.</p>
+                  </div>
+                </div>
                 <div className="bt-form">
                   <label>Name<input value={baby} maxLength={20} onChange={(e) => setBaby(e.target.value)} /></label>
                   <label>Geburtstag<input type="date" value={birth} max={isoDate(now)} onChange={(e) => { setBirth(e.target.value); setTipAge(null); }} /></label>
@@ -939,10 +1001,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 </div>
 
                 <span className="bt-cap sp">Nachtmodus</span>
-                <div className="bt-optgroup">
-                  {[["auto", "Automatisch"], ["aus", "Aus"]].map(([k, l]) => <button key={k} className={nightPref === k ? "on" : ""} onClick={() => { setNightPref(k); setNightManual(null); }}>{l}</button>)}
-                </div>
-                <p className="bt-hint small">Automatisch zwischen 20 und 6 Uhr: dunkel, ruhig und nur das Nötigste – Schlaf, Trinken, Windel. Jederzeit über den Mond oben einschaltbar.</p>
+                <p className="bt-hint small">Dunkel, ruhig und nur das Nötigste – Schlaf, Trinken, Windel. Ihr entscheidet selbst: über den Mond oben ein- und über „Tag“ wieder ausschalten. Babytakt merkt sich eure Wahl.</p>
 
                 <span className="bt-cap sp">Bericht für Hebamme & Kinderarzt</span>
                 <pre className="bt-report">{report}</pre>
@@ -1016,6 +1075,29 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         .bt-intro{font-size:14px;color:var(--muted);margin:6px 0 14px}
         .bt-empty{text-align:center;color:var(--muted);font-size:14px;padding:22px 0}
 
+        .bt-hello{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 12px}
+        .bt-hello strong{display:block;font-family:var(--disp);font-size:21px;line-height:1.2}
+        .bt-hello span{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+        .bt .bt-hellopic{flex-shrink:0;border:0;background:none;padding:0;cursor:pointer;border-radius:50%}
+        .bt-addpic{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:2px dashed var(--c);font-size:12px;font-weight:700;color:var(--t);background:#fff}
+        .bt-ava{display:grid;place-items:center;flex-shrink:0;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #fff,0 4px 12px rgba(58,51,70,.15)}
+        .bt-ava.empty{background:var(--s);color:var(--t);font-family:var(--disp);font-weight:700;font-size:28px}
+        .bt-chip .bt-ava{box-shadow:none;margin:-3px 6px -3px -6px;display:inline-block;vertical-align:middle}
+        .bt .bt-chip{display:inline-flex;align-items:center}
+        .bt-picrow{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+        .bt-picrow .bt-hint{margin-top:4px}
+        .bt-picrow .bt-textbtn{margin:6px 0 0;padding:2px 0;font-size:12.5px}
+        .bt .bt-picbtn{position:relative;overflow:hidden;width:auto;padding:11px 16px;font-size:14px}
+        .bt-picbtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+        .bt-stepbig{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+        .bt .bt-stepbig button{width:52px;height:52px;border-radius:50%;border:0;background:#fff;font-size:24px;font-weight:600;color:var(--t);cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--c)}
+        .bt-stepbig output{flex:1;text-align:center;font-family:var(--disp);font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
+        .bt-nbottle{margin-top:10px}
+        .bt.night .bt-stepbig button{background:#3A3249;color:#F1E1D3;box-shadow:none}
+        .bt.night .bt-stepbig output{color:#FBE9DC}
+        .bt.night .bt-presets button{background:#3A3249;color:#F1E1D3}
+        .bt.night .bt-presets button.on{background:#F2C3A7;color:#3A2418}
+        .bt-ntop .bt-ava{box-shadow:0 0 0 2px #3A3249}
         .bt-card{background:var(--s);border-radius:26px;padding:20px 18px 18px;text-align:center;margin-top:4px}
         .bt-lbl{display:block;font-size:13.5px;font-weight:600;color:var(--muted)}
         .bt-big{display:block;font-family:var(--disp);font-size:40px;font-weight:600;letter-spacing:-0.02em;line-height:1.15;margin:4px 0 14px;font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -1088,7 +1170,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         .bt .bt-tiles button.on{background:var(--s);border-color:var(--c)}
         .bt-sheet{margin-top:12px;background:var(--s);border-radius:22px;padding:14px}
         .bt-presets,.bt-foods{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-        .bt .bt-presets button,.bt .bt-foods button{flex:1 1 20%;border:0;background:#fff;border-radius:12px;font-weight:600;font-size:13px;padding:10px 4px;cursor:pointer}
+        .bt .bt-presets button,.bt .bt-foods button{flex:1 1 0;min-width:0;border:0;background:#fff;border-radius:12px;font-weight:600;font-size:13px;padding:10px 4px;cursor:pointer}
         .bt .bt-foods button{flex-basis:30%}
         .bt .bt-presets button.on,.bt .bt-foods button.on{background:var(--c);color:var(--t)}
         .bt-foods small{font-size:10px;font-weight:700;color:var(--t)}

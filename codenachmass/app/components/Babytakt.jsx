@@ -118,6 +118,71 @@ const TIPS = [
 ];
 const tipByTitle = (t) => TIPS.find((x) => x.t === t);
 
+// Begrüßungen je Tageszeit – bei jedem Öffnen wird eine neue gewählt. {n} = Name des Babys.
+const GREETINGS = {
+  morgen: [ // 5–11 Uhr
+    ["Guten Morgen!", "Viel Spaß mit {n} heute."],
+    ["Moin moin!", "Ein neuer Tag mit {n} wartet auf euch."],
+    ["Hey, guten Morgen!", "Kaffee schon in der Hand?"],
+    ["Guten Morgen, ihr zwei!", "Heute wird ein schöner Tag."],
+    ["Hallo, Frühaufsteher!", "Erst mal durchatmen, dann geht’s los."],
+    ["Morgen!", "Egal wie die Nacht war – ihr schafft das."],
+    ["Guten Morgen!", "Bereit für neue Abenteuer mit {n}?"],
+    ["Hey!", "{n} freut sich auf den Tag mit dir."],
+  ],
+  mittag: [ // 11–14 Uhr
+    ["Mahlzeit!", "Vergiss nicht, selbst auch was zu essen."],
+    ["Hey!", "Wie läuft euer Tag mit {n}?"],
+    ["Hallo zur Mittagszeit!", "Zeit für eine kleine Pause – auch für dich."],
+    ["Schön, dass du da bist!", "Halbzeit für heute."],
+    ["Hey du!", "{n} hat Glück, dich zu haben."],
+    ["Mittagspause?", "Ein Schläfchen tut euch beiden gut."],
+    ["Hallo!", "Ihr macht das richtig gut."],
+    ["Hey!", "Schon was Schönes mit {n} erlebt heute?"],
+  ],
+  nachmittag: [ // 14–17 Uhr
+    ["Hey!", "Viel Spaß mit {n} heute Nachmittag."],
+    ["Hallo!", "Raus an die frische Luft? {n} freut sich bestimmt."],
+    ["Na, wie geht’s?", "Der Nachmittag gehört euch."],
+    ["Hey du!", "Zeit für eine Runde Kuscheln."],
+    ["Hallo!", "Gönn dir zwischendurch einen Kaffee."],
+    ["Schön, dass du da bist!", "{n} wächst jeden Tag ein Stückchen."],
+    ["Hey!", "Ein kleiner Spaziergang wirkt Wunder."],
+    ["Hallo!", "Fast geschafft für heute."],
+  ],
+  abend: [ // 17–21 Uhr
+    ["Guten Abend!", "Wie war euer Tag mit {n}?"],
+    ["Hey!", "Zeit, langsam runterzufahren."],
+    ["Guten Abend!", "Gleich wird’s gemütlich."],
+    ["Hallo!", "Bald heißt es: Gute Nacht, {n}."],
+    ["N’Abend!", "Du hast heute so viel geschafft."],
+    ["Hey du!", "Zeit für die Abendroutine."],
+    ["Guten Abend!", "Noch ein bisschen kuscheln, dann ab ins Bett."],
+    ["Hallo!", "Ihr seid ein tolles Team."],
+  ],
+  spaet: [ // 21–24 Uhr
+    ["Hey, noch wach?", "Gönn dir auch ein bisschen Ruhe."],
+    ["Bald Feierabend!", "Du hast dir eine Pause verdient."],
+    ["Hallo, Nachteule!", "Schlaf gut, wenn {n} dich lässt."],
+    ["Spät geworden?", "Morgen ist ein neuer Tag."],
+    ["Hey!", "Leg das Handy gleich weg – du brauchst auch Schlaf."],
+    ["Psst!", "Hoffentlich schläft {n} schon tief und fest."],
+    ["Guten Abend!", "Jetzt ist Zeit für dich."],
+    ["Hey du!", "Danke, dass du heute für {n} da warst."],
+  ],
+  nacht: [ // 0–5 Uhr
+    ["Hallo, Nachtschicht!", "Ihr macht das großartig."],
+    ["Hey, du bist nicht allein.", "Viele Eltern sind gerade auch wach."],
+    ["Psst, alles gut.", "Diese Nächte gehen vorbei."],
+    ["Hallo, Nachtschicht!", "Atme tief durch – du schaffst das."],
+    ["Mitten in der Nacht?", "{n} hat Glück, dich zu haben."],
+    ["Hey!", "Kurz kuscheln, dann wieder schlafen."],
+    ["Gute Nachtschicht!", "Denk an einen Schluck Wasser für dich."],
+    ["Leise, leise …", "Gleich ist wieder Ruhe."],
+  ],
+};
+const greetSlot = (h) => (h < 5 ? "nacht" : h < 11 ? "morgen" : h < 14 ? "mittag" : h < 17 ? "nachmittag" : h < 21 ? "abend" : "spaet");
+
 const FEED = { L: "Stillen links", R: "Stillen rechts", F: "Fläschchen", B: "Beikost" };
 const FOODS = ["Karotte", "Pastinake", "Kürbis", "Kartoffel", "Banane", "Apfel", "Hirse", "Haferbrei"];
 const DIAPER = { nass: "Pipi", voll: "Kaka", beides: "Pipi + Kaka" };
@@ -277,6 +342,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [night, setNight] = useState(false); // Nachtmodus: nur von Hand über den Mond, wird gemerkt
   const [photo, setPhoto] = useState(null); // Foto vom Baby, verkleinert, nur auf dem Gerät
   const [nightBottle, setNightBottle] = useState(false);
+  const [greetPick, setGreetPick] = useState(0);
   const [sampleDay, setSampleDay] = useState(null); // Tag, an dem die Beispielwoche erzeugt wurde
   const [ml, setMl] = useState(120);
   const [food, setFood] = useState(2);
@@ -333,6 +399,14 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         setTodos([...sampleTodos(t), ...own(v.todos)]); setSampleDay(isoDate(t));
       }
     } else fillSample(t);
+    // Begrüßung: bei jedem Öffnen eine andere als beim letzten Mal
+    let pick = Math.floor(Math.random() * 1000);
+    try {
+      const last = Number(window.localStorage.getItem("babytakt-gruss"));
+      if (Number.isFinite(last) && pick % 8 === last % 8) pick += 1;
+      window.localStorage.setItem("babytakt-gruss", String(pick));
+    } catch (e) { /* ohne Speicher einfach zufällig */ }
+    setGreetPick(pick);
     setNow(t); setReady(true);
     if (fullscreen) {
       const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -543,10 +617,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   // ---------- Nachtmodus
   const hourNow = now ? new Date(now).getHours() : 12;
   const nightOn = !!now && tab !== "baby" && night;
-  const [greet, greetSub] = hourNow >= 5 && hourNow < 11 ? ["Guten Morgen", `Bereit für den Tag mit ${babyName}?`]
-    : hourNow >= 11 && hourNow < 17 ? ["Hallo", "Schön, dass ihr da seid."]
-    : hourNow >= 17 && hourNow < 22 ? ["Guten Abend", `Wie war euer Tag mit ${babyName}?`]
-    : ["Hallo, Nachtschicht", "Ihr macht das großartig."];
+  const greetList = GREETINGS[greetSlot(hourNow)];
+  const [greet, greetSub] = greetList[greetPick % greetList.length].map((x) => x.replace(/\{n\}/g, babyName));
   // Foto: quadratisch zuschneiden und verkleinern, damit es klein im Gerätespeicher liegt
   const onPhoto = (e) => {
     const f = e.target.files && e.target.files[0];
@@ -676,7 +748,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
             {now && tab === "schlaf" && (
               <>
                 <div className="bt-hello">
-                  <div><strong>{greet}!</strong><span>{greetSub}</span></div>
+                  <div><strong>{greet}</strong><span>{greetSub}</span></div>
                   <button className="bt-hellopic" onClick={() => go("baby")} aria-label={photo ? `Foto von ${babyName} ändern` : `Foto von ${babyName} hinzufügen`}>
                     {photo ? <Avatar size={96} /> : <span className="bt-addpic">+ Foto</span>}
                   </button>

@@ -219,7 +219,8 @@ function sampleData(now) {
   }
   let running = null;
   const keep = sleeps.filter((x) => { if (x.s > now) return false; if (x.e > now) { running = x.s; return false; } return true; });
-  return { sleeps: keep, running, feeds: feeds.filter((f) => f.t + f.d <= now), diapers: diapers.filter((x) => x.t <= now) };
+  const ex = (x) => ({ ...x, ex: 1 });
+  return { sleeps: keep.map(ex), running, feeds: feeds.filter((f) => f.t + f.d <= now).map(ex), diapers: diapers.filter((x) => x.t <= now).map(ex) };
 }
 
 // Beispiel-To-dos für ein Elternpaar
@@ -238,7 +239,7 @@ function sampleTodos(now) {
     T("Elterngeld-Unterlagen abschicken", "mama", "woche", { done: doneAt(-2, 11, 20, "mama") }),
     T("Kinderwagenreifen aufpumpen", "papa", "woche", { done: doneAt(-3, 18, 5, "papa") }),
     T("Babyschwimmen anmelden", "papa", "irgendwann", { done: doneAt(-4, 20, 40, "papa") }),
-  ];
+  ].map((x) => ({ ...x, ex: 1 }));
 }
 
 // ---------------------------------------------------------------- App
@@ -276,6 +277,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [night, setNight] = useState(false); // Nachtmodus: nur von Hand über den Mond, wird gemerkt
   const [photo, setPhoto] = useState(null); // Foto vom Baby, verkleinert, nur auf dem Gerät
   const [nightBottle, setNightBottle] = useState(false);
+  const [sampleDay, setSampleDay] = useState(null); // Tag, an dem die Beispielwoche erzeugt wurde
   const [ml, setMl] = useState(120);
   const [food, setFood] = useState(2);
   const [gram, setGram] = useState(50);
@@ -306,7 +308,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     setBaby("Mila"); setBirth(isoDate(t - 162 * DAY));
     setSleeps(d.sleeps); setSleepStart(d.running); setFeeds(d.feeds); setDiapers(d.diapers); setFeedRun(null);
     setTodos(sampleTodos(t));
-    setIsSample(true);
+    setIsSample(true); setSampleDay(isoDate(t));
   };
   useEffect(() => {
     const f = new URLSearchParams(window.location.search).get("fuer");
@@ -322,7 +324,14 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
       setSleeps(v.sleeps); setSleepStart(v.sleepStart ?? null); setFeeds(v.feeds || []); setDiapers(v.diapers || []);
       setFeedRun(v.feedRun ?? null); setFav(v.fav || {}); setDone(v.done || {}); setIsSample(!!v.isSample);
       setTodos(Array.isArray(v.todos) ? v.todos : sampleTodos(t));
-      setNight(!!v.night); setPhoto(v.photo || null);
+      setNight(!!v.night); setPhoto(v.photo || null); setSampleDay(v.sampleDay || null);
+      // Beispielwoche von gestern? Dann frisch erzeugen, eigene Einträge bleiben erhalten.
+      if (v.isSample && v.sampleDay && v.sampleDay !== isoDate(t)) {
+        const d = sampleData(t), own = (arr) => (arr || []).filter((x) => !x.ex);
+        setSleeps([...d.sleeps, ...own(v.sleeps)]); setFeeds([...d.feeds, ...own(v.feeds)]); setDiapers([...d.diapers, ...own(v.diapers)]);
+        if (!v.sleepStart || t - v.sleepStart > 16 * HOUR) setSleepStart(d.running);
+        setTodos([...sampleTodos(t), ...own(v.todos)]); setSampleDay(isoDate(t));
+      }
     } else fillSample(t);
     setNow(t); setReady(true);
     if (fullscreen) {
@@ -335,8 +344,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   // Jede Änderung sofort auf dem Gerät sichern
   useEffect(() => {
     if (!ready) return;
-    setPersist(store({ baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo }));
-  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo]);
+    setPersist(store({ baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay }));
+  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay]);
   const resetTo = (kind) => {
     wipe();
     if (kind === "leer") {
@@ -398,14 +407,18 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   }
   const awake = now && !sleepStart && lastEnd ? (now - lastEnd) / MIN : null;
   const [w1, w2] = A.ww;
+  const noSleepLong = awake !== null && awake > 16 * 60;
+  const runLong = !!(now && sleepStart && now - sleepStart > 16 * HOUR);
   let hint;
-  if (sleepStart) hint = { c: "calm", t: `${babyName} schläft.`, x: "Psst. Nutz die Zeit auch für dich: kurz hinlegen, etwas essen, durchatmen." };
+  if (runLong) hint = { c: "calm", t: "Aufwachen vergessen einzutragen?", x: "Der Schlaf-Timer läuft seit über 16 Stunden. Tippe auf „Aufgewacht“ und korrigiere den Eintrag danach unter „Verlauf“." };
+  else if (sleepStart) hint = { c: "calm", t: `${babyName} schläft.`, x: "Psst. Nutz die Zeit auch für dich: kurz hinlegen, etwas essen, durchatmen." };
   else if (awake === null) hint = { c: "calm", t: "Noch kein Schlaf eingetragen.", x: `Typisch mit ${ageDat}: ${A.wach} wach am Stück.` };
+  else if (noSleepLong) hint = { c: "calm", t: "Schlaf vergessen einzutragen?", x: "Seit über 16 Stunden ist kein Schlaf eingetragen. Unter „Verlauf“ kannst du ihn nachtragen." };
   else if (awake < w1) hint = { c: "ok", t: "Alles im grünen Bereich.", x: `Typisch mit ${ageDat}: ${A.wach} wach am Stück. Zeit zum Spielen und Kuscheln.` };
   else if (awake <= w2) hint = { c: "warn", t: "Bald Zeit für eine Pause.", x: "Achte jetzt auf Müdigkeitszeichen: Gähnen, Augenreiben, Wegschauen, Quengeln." };
   else hint = { c: "alert", t: "Schon länger wach als üblich.", x: "Reize runter, Licht dimmen, Nähe anbieten. Übermüdete Babys brauchen oft mehr Begleitung beim Einschlafen." };
   let forecast = null;
-  if (now && !sleepStart && lastEnd) {
+  if (now && !sleepStart && lastEnd && !noSleepLong) {
     const ws = lastEnd + w1 * MIN, we = lastEnd + w2 * MIN;
     const evening = new Date(now).getHours() >= 17 || new Date(ws).getHours() >= 18;
     if (evening && avgBed && avgBed <= now) forecast = { l: "Sonst eingeschlafen um", v: clock(avgBed), s: "Zeit für die Abendroutine – unten zum Abhaken" };
@@ -417,6 +430,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   {
     const h = now ? new Date(now).getHours() : 12;
     if (sleepStart) nowTip = isNight(sleepStart) ? "Nachts langweilig bleiben" : "Auf euch achten";
+    else if (noSleepLong) nowTip = "Müdigkeitszeichen lesen";
     else if (awake !== null && awake > w2) nowTip = "Dunkel und reizarm";
     else if (awake !== null && awake >= w1) nowTip = "Müdigkeitszeichen lesen";
     else if (ag >= 1 && avgNap && avgNap < 45) nowTip = "Kurze Schläfchen verlängern";
@@ -582,8 +596,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
           </div>
           <div className="bt-nbody">
             <div className="bt-ncard">
-              <span className="bt-nlbl">{sleepStart ? `${babyName} schläft seit ${clock(sleepStart)}` : lastEnd ? `${babyName} ist wach seit ${clock(lastEnd)}` : "Schlaf"}</span>
-              <strong className="bt-nbig">{sleepStart ? stopwatch(now - sleepStart) : lastEnd ? hm(now - lastEnd) : "–"}</strong>
+              <span className="bt-nlbl">{runLong ? "Schlaf-Timer läuft seit über 16 Std" : sleepStart ? `${babyName} schläft seit ${clock(sleepStart)}` : lastEnd && !noSleepLong ? `${babyName} ist wach seit ${clock(lastEnd)}` : "Schlaf"}</span>
+              <strong className="bt-nbig">{runLong ? "–" : sleepStart ? stopwatch(now - sleepStart) : lastEnd && !noSleepLong ? hm(now - lastEnd) : "–"}</strong>
               <SleepButton big />
             </div>
 
@@ -650,7 +664,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
               <span className="bt-by">{byText || " "}</span>
             </div>
             <div className="bt-topr">
-              {now && <button className="bt-moon" onClick={() => setNight(true)} aria-label="Nachtmodus einschalten">{ICON_MOON}</button>}
+              {now && <button className="bt-moon" onClick={() => { setNight(true); if (tab === "baby") go("schlaf"); }} aria-label="Nachtmodus einschalten">{ICON_MOON}</button>}
               {now && <button className="bt-chip" onClick={() => go("baby")}>{photo && <Avatar size={22} />}<span>{babyName} · {ageText}</span></button>}
             </div>
           </div>
@@ -664,12 +678,12 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 <div className="bt-hello">
                   <div><strong>{greet}!</strong><span>{greetSub}</span></div>
                   <button className="bt-hellopic" onClick={() => go("baby")} aria-label={photo ? `Foto von ${babyName} ändern` : `Foto von ${babyName} hinzufügen`}>
-                    {photo ? <Avatar size={64} /> : <span className="bt-addpic">+ Foto</span>}
+                    {photo ? <Avatar size={96} /> : <span className="bt-addpic">+ Foto</span>}
                   </button>
                 </div>
                 <div className="bt-card">
-                  <span className="bt-lbl">{sleepStart ? `Schläft seit ${clock(sleepStart)}` : lastEnd ? `Wach seit ${clock(lastEnd)}` : "Bereit"}</span>
-                  <strong className="bt-big">{sleepStart ? stopwatch(now - sleepStart) : lastEnd ? hm(now - lastEnd) : "–"}</strong>
+                  <span className="bt-lbl">{runLong ? "Schlaf-Timer läuft seit über 16 Std" : sleepStart ? `Schläft seit ${clock(sleepStart)}` : lastEnd && !noSleepLong ? `Wach seit ${clock(lastEnd)}` : "Bereit"}</span>
+                  <strong className="bt-big">{runLong ? "–" : sleepStart ? stopwatch(now - sleepStart) : lastEnd && !noSleepLong ? hm(now - lastEnd) : "–"}</strong>
                   <SleepButton />
                 </div>
 
@@ -1077,9 +1091,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
 
         .bt-hello{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 12px}
         .bt-hello strong{display:block;font-family:var(--disp);font-size:21px;line-height:1.2}
-        .bt-hello span{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+        .bt-hello>div>span{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
         .bt .bt-hellopic{flex-shrink:0;border:0;background:none;padding:0;cursor:pointer;border-radius:50%}
-        .bt-addpic{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:2px dashed var(--c);font-size:12px;font-weight:700;color:var(--t);background:#fff}
+        .bt-addpic{display:flex;align-items:center;justify-content:center;text-align:center;width:96px;height:96px;border-radius:50%;border:2px dashed var(--c);font-size:12px;font-weight:700;color:var(--t);background:#fff}
         .bt-ava{display:grid;place-items:center;flex-shrink:0;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #fff,0 4px 12px rgba(58,51,70,.15)}
         .bt-ava.empty{background:var(--s);color:var(--t);font-family:var(--disp);font-weight:700;font-size:28px}
         .bt-chip .bt-ava{box-shadow:none;margin:-3px 6px -3px -6px;display:inline-block;vertical-align:middle}

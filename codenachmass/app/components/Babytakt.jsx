@@ -1254,7 +1254,6 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                         ))}
                       </div>
                     )}
-                    <p className="bt-hint small center">Kurven zum Vergleich mit anderen Babys (Perzentilen) können wir im fertigen Produkt ergänzen – abgestimmt mit einer Fachperson.</p>
                   </>
                 )}
               </>

@@ -623,7 +623,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const cycleWho = (id) => setTodos((s) => s.map((x) => (x.id !== id ? x : { ...x, who: x.who === "papa" ? "mama" : x.who === "mama" ? "beide" : "papa" })));
 
   // ---------- Überblick: Kurzüberblick, Verlauf (Tag/Woche/Liste), Wachstum
-  const feedShort = (f) => (f.k === "L" ? `Links ${Math.max(1, Math.round(f.d / MIN))} Min` : f.k === "R" ? `Rechts ${Math.max(1, Math.round(f.d / MIN))} Min` : f.k === "F" ? `${f.ml} ml` : f.food);
+  const feedShort = (f) => (f.k === "L" || f.k === "R" ? `Gestillt · ${Math.max(1, Math.round(f.d / MIN))} Min` : f.k === "F" ? `Flasche · ${f.ml} ml` : f.food);
   const winFrom = !now ? 0 : blickRange === "seit" ? (lastSeen ? Math.min(lastSeen, now) : now - DAY) : now - Number(blickRange) * HOUR;
   const inWin = (t) => t >= winFrom && t <= (now || 0);
   const wFeeds = feeds.filter((f) => inWin(f.t));

@@ -367,6 +367,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [gInKg, setGInKg] = useState("");
   const [gInCm, setGInCm] = useState("");
   const [gAll, setGAll] = useState(false);
+  const [editKey, setEditKey] = useState(null); // Eintrag in der Liste, der gerade bearbeitet wird
+  const [ed, setEd] = useState({});
   const [sampleDay, setSampleDay] = useState(null); // Tag, an dem die Beispielwoche erzeugt wurde
   const [ml, setMl] = useState(120);
   const [food, setFood] = useState(2);
@@ -680,6 +682,43 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const lastCm = [...growthSorted].reverse().find((x) => x.cm);
   const prevG = lastG ? [...growthSorted].reverse().find((x) => x.g && x.t < lastG.t) : null;
   const ageAt = (t) => { const dd = Math.max(0, Math.floor((t - birthMs) / DAY)); const mm = Math.floor(dd / 30.44); return dd < 7 ? "Geburt" : mm < 1 ? `${Math.floor(dd / 7)} Wo.` : `${mm} Mon.`; };
+  // Einträge in der Liste bearbeiten
+  const startEdit = (x) => {
+    setEditKey(x.type + x.id);
+    setEd({ time: clock(x.t), end: x.type === "s" ? clock(x.e) : "", k: x.k, min: x.d ? Math.max(1, Math.round(x.d / MIN)) : 10, ml: x.ml || 120, food: x.food || FOODS[0], g: x.g || 50 });
+  };
+  const hmOf = (v) => v.split(":").map(Number);
+  const editTimes = (x) => {
+    if (!ed.time) return null;
+    const [h, m] = hmOf(ed.time);
+    const t = at(x.t, 0, h, m);
+    if (x.type !== "s") return { t };
+    if (!ed.end) return null;
+    const [eh, em] = hmOf(ed.end);
+    let e = at(x.t, 0, eh, em);
+    if (e <= t) e += DAY;
+    return { t, e };
+  };
+  const editErr = (x) => { const r = editTimes(x); if (!r) return "Bitte eine Uhrzeit wählen."; if ((r.e || r.t) > now) return "Die Zeit liegt in der Zukunft."; return ""; };
+  const saveEdit = (x) => {
+    const r = editTimes(x);
+    if (!r || editErr(x)) return;
+    const upd = (setter, fn) => setter((list) => list.map((i) => (i.id === x.id ? fn(i) : i)));
+    if (x.type === "s") upd(setSleeps, (i) => ({ ...i, s: r.t, e: r.e }));
+    else if (x.type === "w") upd(setDiapers, (i) => ({ ...i, t: r.t, k: ed.k }));
+    else if (x.k === "L" || x.k === "R") upd(setFeeds, (i) => ({ ...i, t: r.t, k: ed.k, d: ed.min * MIN }));
+    else if (x.k === "F") upd(setFeeds, (i) => ({ ...i, t: r.t, ml: ed.ml }));
+    else upd(setFeeds, (i) => ({ ...i, t: r.t, food: ed.food, g: ed.g }));
+    setEditKey(null); setSaved("Eintrag geändert.");
+  };
+  const Step = ({ value, unit, onChange, step, min, max }) => (
+    <div className="bt-stepbig small">
+      <button type="button" onClick={() => onChange(Math.max(min, value - step))} aria-label={`${step} ${unit} weniger`}>–</button>
+      <output>{value} {unit}</output>
+      <button type="button" onClick={() => onChange(Math.min(max, value + step))} aria-label={`${step} ${unit} mehr`}>+</button>
+    </div>
+  );
+
   const parseNum = (v) => { const n = parseFloat(String(v).replace(",", ".")); return Number.isFinite(n) ? n : null; };
   const gKg = parseNum(gInKg), gCmV = parseNum(gInCm);
   const gDateTs = gInDate ? new Date(`${gInDate}T12:00:00`).getTime() : null;
@@ -1154,14 +1193,14 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                       <div className="bt-wv">
                         <div className="bt-wv-head">
                           <span />
-                          {weekDays.map((d) => <span key={d.off} className={d.off === 0 ? "today" : ""}>{WDS[new Date(d.a).getDay()]}<b>{new Date(d.a).getDate()}</b></span>)}
+                          {weekDays.map((d) => <button key={d.off} className={d.off === 0 ? "today" : ""} onClick={() => { setDayOff(d.off); setVerlaufView("tag"); }} aria-label={`${WDS[new Date(d.a).getDay()]} ${dateDE(d.a)} als Tag ansehen`}>{WDS[new Date(d.a).getDay()]}<b>{new Date(d.a).getDate()}</b></button>)}
                         </div>
                         <div className="bt-wv-grid" style={{ height: 24 * WPPH }}>
                           <div className="bt-wv-axis">{[0, 6, 12, 18, 24].map((h) => <span key={h} style={{ top: h * WPPH }}>{pad(h)}</span>)}</div>
                           {weekDays.map((d) => {
                             const yy = (t) => ((Math.min(Math.max(t, d.a), d.b) - d.a) / HOUR) * WPPH;
                             return (
-                              <div key={d.off} className={"bt-wv-col" + (d.off === 0 ? " today" : "")}>
+                              <div key={d.off} className={"bt-wv-col" + (d.off === 0 ? " today" : "")} onClick={() => { setDayOff(d.off); setVerlaufView("tag"); }} role="button" tabIndex={0} aria-label={`${dateDE(d.a)} als Tag ansehen`}>
                                 {allSleeps.filter((x) => x.e > d.a && x.s < d.b).map((x) => <i key={x.id} className="s" style={{ top: yy(x.s), height: Math.max(yy(x.e) - yy(x.s), 3) }} />)}
                                 {feeds.filter((f) => f.t >= d.a && f.t < d.b).map((f) => <i key={f.id} className="f" style={{ top: yy(f.t) }} />)}
                                 {diapers.filter((x) => x.t >= d.a && x.t < d.b).map((x) => <i key={x.id} className="w" style={{ top: yy(x.t) }} />)}
@@ -1183,9 +1222,52 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                               {x.type === "s" ? `${isNight(x.s) ? "Nacht" : "Schläfchen"} bis ${clock(x.e)} · ${dur(x.e - x.s)}` : x.type === "w" ? `Windel · ${DIAPER[x.k]}` : `${FEED[x.k]} · ${feedText(x)}`}
                             </span>
                             <Badge who={x.by} />
+                            <button className={"bt-edbtn" + (editKey === x.type + x.id ? " on" : "")} onClick={() => (editKey === x.type + x.id ? setEditKey(null) : startEdit(x))} aria-label="Eintrag bearbeiten">
+                              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+                            </button>
                             <button className="bt-del" onClick={() => (x.type === "s" ? setSleeps : x.type === "w" ? setDiapers : setFeeds)((s) => s.filter((i) => i.id !== x.id))} aria-label="Eintrag löschen">×</button>
+                            {editKey === x.type + x.id && (
+                              <div className="bt-sheet bt-edit">
+                                {x.type === "s" ? (
+                                  <div className="bt-form3">
+                                    <label className="half">Eingeschlafen<input type="time" value={ed.time} onChange={(e) => setEd((d) => ({ ...d, time: e.target.value }))} /></label>
+                                    <label className="half">Aufgewacht<input type="time" value={ed.end} onChange={(e) => setEd((d) => ({ ...d, end: e.target.value }))} /></label>
+                                  </div>
+                                ) : (
+                                  <div className="bt-form3"><label>Uhrzeit<input type="time" value={ed.time} onChange={(e) => setEd((d) => ({ ...d, time: e.target.value }))} /></label></div>
+                                )}
+                                {x.type === "f" && (x.k === "L" || x.k === "R") && (
+                                  <>
+                                    <div className="bt-optgroup bt-gap">
+                                      {[["L", "Links"], ["R", "Rechts"]].map(([k, l]) => <button key={k} className={ed.k === k ? "on" : ""} onClick={() => setEd((d) => ({ ...d, k }))}>{l}</button>)}
+                                    </div>
+                                    <Step value={ed.min} unit="Min" step={1} min={1} max={90} onChange={(v) => setEd((d) => ({ ...d, min: v }))} />
+                                  </>
+                                )}
+                                {x.type === "f" && x.k === "F" && <Step value={ed.ml} unit="ml" step={10} min={10} max={400} onChange={(v) => setEd((d) => ({ ...d, ml: v }))} />}
+                                {x.type === "f" && x.k === "B" && (
+                                  <>
+                                    <div className="bt-foods bt-gap">
+                                      {FOODS.map((f) => <button key={f} className={ed.food === f ? "on" : ""} onClick={() => setEd((d) => ({ ...d, food: f }))}>{f}</button>)}
+                                    </div>
+                                    <Step value={ed.g} unit="g" step={10} min={10} max={300} onChange={(v) => setEd((d) => ({ ...d, g: v }))} />
+                                  </>
+                                )}
+                                {x.type === "w" && (
+                                  <div className="bt-optgroup bt-gap">
+                                    {[["nass", "Pipi"], ["voll", "Stuhl"], ["beides", "Beides"]].map(([k, l]) => <button key={k} className={ed.k === k ? "on" : ""} onClick={() => setEd((d) => ({ ...d, k }))}>{l}</button>)}
+                                  </div>
+                                )}
+                                {editErr(x) && <p className="bt-hint small">{editErr(x)}</p>}
+                                <div className="bt-two bt-gap">
+                                  <button className="bt-act soft" onClick={() => setEditKey(null)}>Abbrechen</button>
+                                  <button className="bt-act" disabled={!!editErr(x)} onClick={() => saveEdit(x)}>Speichern</button>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         ))}
+                        {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
                       </div>
                     )}
                   </>
@@ -1687,6 +1769,11 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         .bt-tl-now span{position:absolute;left:-40px;top:-7px;width:38px;text-align:right;font-size:10px;font-weight:700;color:#C25B7E;background:#FFFDFC;line-height:16px}
         .bt-wv{margin-top:6px}
         .bt-wv-head,.bt-wv-grid{display:grid;grid-template-columns:28px repeat(7,1fr);gap:4px}
+        .bt .bt-wv-head button{border:0;background:none;cursor:pointer;font-family:var(--sans);text-align:center;font-size:11px;font-weight:600;color:var(--muted);line-height:1.2;border-radius:10px;padding:4px 0}
+        .bt .bt-wv-head button b{display:block;font-size:13px;color:var(--ink)}
+        .bt .bt-wv-head button.today{background:var(--s);color:var(--t)}
+        .bt .bt-wv-head button:hover{background:var(--s)}
+        .bt-wv-col{cursor:pointer}
         .bt-wv-head span{text-align:center;font-size:11px;font-weight:600;color:var(--muted);line-height:1.2;border-radius:10px;padding:4px 0}
         .bt-wv-head span b{display:block;font-size:13px;color:var(--ink)}
         .bt-wv-head span.today{background:var(--s);color:var(--t)}
@@ -1714,6 +1801,14 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         .bt-form3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
         .bt-form3 label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
         .bt-form3 label:first-child{grid-column:1/-1}
+        .bt-form3 label.half{grid-column:auto}
+        .bt-row{flex-wrap:wrap}
+        .bt-edit{flex-basis:100%;margin:10px 0 4px}
+        .bt .bt-edbtn{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:0;background:var(--s);color:var(--t);display:grid;place-items:center;cursor:pointer}
+        .bt .bt-edbtn.on{background:var(--c)}
+        .bt-stepbig.small{margin:12px 0 0}
+        .bt-stepbig.small button{width:42px;height:42px;font-size:20px}
+        .bt-stepbig.small output{font-size:22px}
         .bt-form3 input{font:500 15px var(--sans);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:11px 12px;background:#fff;width:100%;min-width:0}
         .bt-nav{display:flex;border-top:1px solid var(--line);background:#FFFDFC;padding:8px 6px 10px}
         .bt .bt-nav button{flex:1;min-width:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 0;cursor:pointer;color:#A69FB0;font-size:10.5px;font-weight:600;white-space:nowrap}

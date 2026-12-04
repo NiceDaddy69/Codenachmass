@@ -185,7 +185,8 @@ const greetSlot = (h) => (h < 5 ? "nacht" : h < 11 ? "morgen" : h < 14 ? "mittag
 
 const FEED = { L: "Stillen links", R: "Stillen rechts", F: "Fläschchen", B: "Beikost" };
 const FOODS = ["Karotte", "Pastinake", "Kürbis", "Kartoffel", "Banane", "Apfel", "Hirse", "Haferbrei"];
-const DIAPER = { nass: "Pipi", voll: "Kaka", beides: "Pipi + Kaka" };
+const DIAPER = { nass: "Pipi", voll: "Stuhl", beides: "Pipi + Stuhl" };
+const WDS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const WHO = { papa: "Papa", mama: "Mama", beide: "Beide" };
 const TODO_GROUPS = [["heute", "Heute & täglich"], ["woche", "Diese Woche"], ["irgendwann", "Später"]];
 const TODO_SUGGEST = [["Vitamin D geben", true], ["Fläschchen auskochen", true], ["Windeln nachkaufen", false], ["Pre-Milch kaufen", false], ["Kinderarzt-Termin vereinbaren", false], ["Wäsche waschen", false], ["Einkaufen", false], ["Zeit für dich einplanen", false]];
@@ -194,6 +195,7 @@ const THEMES = {
   schlaf: { c: "#B9C1F0", s: "#F1F3FD", t: "#3B4380" },
   essen: { c: "#F8C6B4", s: "#FFF3EE", t: "#8A4430" },
   todo: { c: "#F5BFD2", s: "#FFF1F6", t: "#8C3C5C" },
+  blick: { c: "#B3D9EF", s: "#EEF7FC", t: "#245A7A" },
   tipps: { c: "#B4E1D2", s: "#EEF9F5", t: "#2A6B58" },
   sos: { c: "#F9D3A6", s: "#FFF7EC", t: "#86531C" },
   baby: { c: "#D5C6EE", s: "#F7F2FC", t: "#5E4687" },
@@ -207,6 +209,7 @@ const ICON_DIAPER = <path d="M3.5 7h17v3.5a8.5 8.5 0 0 1-17 0V7zM8 7v3M16 7v3" /
 const NAV = [
   ["schlaf", "Schlaf", <path key="m" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />],
   ["essen", "Essen", <path key="b" d="M10 2h4M10.5 2v3L8.5 8v12a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2V8l-2-3V2M8.5 12h7M8.5 16h7" />],
+  ["blick", "Überblick", <path key="u" d="M4 20V13M10 20V5M16 20v-9M21 20H3" />],
   ["todo", "To-dos", <path key="d" d="M10 6h10M10 12h10M10 18h10M3.5 6l1.3 1.3L7.5 4.6M3.5 12l1.3 1.3 2.7-2.7M3.5 18l1.3 1.3 2.7-2.7" />],
   ["tipps", "Tipps", <path key="t" d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" />],
   ["sos", "SOS", <g key="s"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" /><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9" /></g>],
@@ -307,6 +310,13 @@ function sampleTodos(now) {
   ].map((x) => ({ ...x, ex: 1 }));
 }
 
+// Beispielmessungen für die Wachstumskurve, ausgehend vom Geburtstag
+function sampleGrowth(birthTs, now) {
+  return [[0, 3480, 51], [14, 3650, 52.5], [30, 4250, 54.5], [58, 5150, 57.5], [86, 5850, 60], [114, 6400, 62.5], [142, 6850, 64.5]]
+    .map(([d, g, cm]) => ({ id: uid(), t: birthTs + d * DAY + 11 * HOUR, g, cm, ex: 1 }))
+    .filter((x) => x.t <= now);
+}
+
 // ---------------------------------------------------------------- App
 export default function Babytakt({ fullscreen = false, initialName = null }) {
   // Kanalname: kommt schon vom Server aus ?fuer=, damit er ab dem ersten Bild dasteht.
@@ -343,6 +353,20 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [photo, setPhoto] = useState(null); // Foto vom Baby, verkleinert, nur auf dem Gerät
   const [nightBottle, setNightBottle] = useState(false);
   const [greetPick, setGreetPick] = useState(0);
+  const [blickView, setBlickView] = useState("kurz");
+  const [blickRange, setBlickRange] = useState("24");
+  const [lastSeen, setLastSeen] = useState(null);
+  const [copiedSum, setCopiedSum] = useState(false);
+  const [verlaufView, setVerlaufView] = useState("tag");
+  const [dayOff, setDayOff] = useState(0);
+  const [weekOff, setWeekOff] = useState(0);
+  const [growth, setGrowth] = useState([]);
+  const [gMetric, setGMetric] = useState("g");
+  const [gAdd, setGAdd] = useState(false);
+  const [gInDate, setGInDate] = useState("");
+  const [gInKg, setGInKg] = useState("");
+  const [gInCm, setGInCm] = useState("");
+  const [gAll, setGAll] = useState(false);
   const [sampleDay, setSampleDay] = useState(null); // Tag, an dem die Beispielwoche erzeugt wurde
   const [ml, setMl] = useState(120);
   const [food, setFood] = useState(2);
@@ -374,6 +398,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     setBaby("Mila"); setBirth(isoDate(t - 162 * DAY));
     setSleeps(d.sleeps); setSleepStart(d.running); setFeeds(d.feeds); setDiapers(d.diapers); setFeedRun(null);
     setTodos(sampleTodos(t));
+    setGrowth(sampleGrowth(new Date(`${isoDate(t - 162 * DAY)}T00:00:00`).getTime(), t));
     setIsSample(true); setSampleDay(isoDate(t));
   };
   useEffect(() => {
@@ -390,7 +415,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
       setSleeps(v.sleeps); setSleepStart(v.sleepStart ?? null); setFeeds(v.feeds || []); setDiapers(v.diapers || []);
       setFeedRun(v.feedRun ?? null); setFav(v.fav || {}); setDone(v.done || {}); setIsSample(!!v.isSample);
       setTodos(Array.isArray(v.todos) ? v.todos : sampleTodos(t));
-      setNight(!!v.night); setPhoto(v.photo || null); setSampleDay(v.sampleDay || null);
+      setNight(!!v.night); setPhoto(v.photo || null); setSampleDay(v.sampleDay || null); setLastSeen(v.lastSeen || null);
+      setGrowth(Array.isArray(v.growth) ? v.growth : v.isSample ? sampleGrowth(new Date(`${v.birth || isoDate(t - 162 * DAY)}T00:00:00`).getTime(), t) : []);
       // Beispielwoche von gestern? Dann frisch erzeugen, eigene Einträge bleiben erhalten.
       if (v.isSample && v.sampleDay && v.sampleDay !== isoDate(t)) {
         const d = sampleData(t), own = (arr) => (arr || []).filter((x) => !x.ex);
@@ -418,12 +444,12 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   // Jede Änderung sofort auf dem Gerät sichern
   useEffect(() => {
     if (!ready) return;
-    setPersist(store({ baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay }));
-  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay]);
+    setPersist(store({ baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen }));
+  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen]);
   const resetTo = (kind) => {
     wipe();
     if (kind === "leer") {
-      setSleeps([]); setSleepStart(null); setFeeds([]); setDiapers([]); setFeedRun(null); setDone({}); setTodos([]); setIsSample(false);
+      setSleeps([]); setSleepStart(null); setFeeds([]); setDiapers([]); setFeedRun(null); setDone({}); setTodos([]); setGrowth([]); setLastSeen(null); setIsSample(false);
     } else fillSample(Date.now());
     setConfirm(null); setSaved(kind === "leer" ? "Alles gelöscht. Ihr startet mit einem leeren Babytakt." : "Beispielwoche geladen.");
   };
@@ -596,6 +622,90 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const toggleTodo = (id) => setTodos((s) => s.map((x) => (x.id !== id ? x : isDone(x) ? { ...x, done: null } : { ...x, done: { by, t: Date.now() } })));
   const cycleWho = (id) => setTodos((s) => s.map((x) => (x.id !== id ? x : { ...x, who: x.who === "papa" ? "mama" : x.who === "mama" ? "beide" : "papa" })));
 
+  // ---------- Überblick: Kurzüberblick, Verlauf (Tag/Woche/Liste), Wachstum
+  const feedShort = (f) => (f.k === "L" ? `Links ${Math.max(1, Math.round(f.d / MIN))} Min` : f.k === "R" ? `Rechts ${Math.max(1, Math.round(f.d / MIN))} Min` : f.k === "F" ? `${f.ml} ml` : f.food);
+  const winFrom = !now ? 0 : blickRange === "seit" ? (lastSeen ? Math.min(lastSeen, now) : now - DAY) : now - Number(blickRange) * HOUR;
+  const inWin = (t) => t >= winFrom && t <= (now || 0);
+  const wFeeds = feeds.filter((f) => inWin(f.t));
+  const wDiapers = diapers.filter((x) => inWin(x.t));
+  const wMl = wFeeds.filter((f) => f.k === "F").reduce((a, f) => a + f.ml, 0);
+  const wStill = wFeeds.filter((f) => f.k === "L" || f.k === "R").reduce((a, f) => a + f.d, 0);
+  const wBrei = wFeeds.filter((f) => f.k === "B").reduce((a, f) => a + f.g, 0);
+  const wPipi = wDiapers.filter((x) => x.k !== "voll").length;
+  const wStuhl = wDiapers.filter((x) => x.k !== "nass").length;
+  const allSleeps = now ? (sleepStart ? [...sleeps, { id: "run", s: sleepStart, e: now, run: true }] : sleeps) : [];
+  const wSleepList = allSleeps.filter((x) => overlap(x.s, x.e, winFrom, now || 0) > 0);
+  const wSleep = wSleepList.reduce((a, x) => a + overlap(x.s, x.e, winFrom, now), 0);
+  const lastDiaper = diapers.reduce((a, x) => (!a || x.t > a.t ? x : a), null);
+  const winLabel = blickRange === "seit" ? (lastSeen ? `neu seit ${dateDE(lastSeen) === dateDE(now || 0) ? "" : dateDE(lastSeen) + " "}${clock(lastSeen)} Uhr` : "letzte 24 Stunden – tippe „Bin auf dem Stand“, dann siehst du hier nur Neues") : `letzte ${blickRange} Stunden`;
+  const ago = (t) => (now - t < MIN ? "gerade eben" : `vor ${hm(now - t)}`);
+  const feedSum = [`${wFeeds.length} ${wFeeds.length === 1 ? "Mahlzeit" : "Mahlzeiten"}`, wMl ? `${wMl} ml Fläschchen` : "", wStill ? `${Math.round(wStill / MIN)} Min gestillt` : "", wBrei ? `${wBrei} g Beikost` : ""].filter(Boolean).join(" · ");
+  const diaperSum = `${wDiapers.length} ${wDiapers.length === 1 ? "Wechsel" : "Wechsel"} · ${wPipi}× Pipi, ${wStuhl}× Stuhl`;
+  const sleepSum = `${num(wSleep / HOUR)} Std in ${wSleepList.length} ${wSleepList.length === 1 ? "Phase" : "Phasen"}`;
+  const summaryText = now ? [
+    `Babytakt · Kurzüberblick für ${babyName} (${winLabel}, Stand ${clock(now)} Uhr)`,
+    `Mahlzeiten: ${feedSum}${lastFeed ? ` · zuletzt ${ago(lastFeed.t + lastFeed.d)} (${FEED[lastFeed.k]}, ${feedText(lastFeed)})` : ""}`,
+    `Windeln: ${diaperSum}${lastDiaper ? ` · zuletzt ${ago(lastDiaper.t)} (${DIAPER[lastDiaper.k]})` : ""}`,
+    `Schlaf: ${sleepSum}`,
+  ].join("\n") : "";
+  const copySummary = async () => {
+    try { await navigator.clipboard.writeText(summaryText); setCopiedSum(true); setTimeout(() => setCopiedSum(false), 2000); } catch (e) { /* Kopieren nicht erlaubt */ }
+  };
+
+  // Tagesansicht
+  const PPH = 26;
+  const dayA = now ? at(now, dayOff, 0, 0) : 0;
+  const dayB = dayA + DAY;
+  const dayLabel = dayOff === 0 ? "Heute" : dayOff === -1 ? "Gestern" : `${WDS[new Date(dayA).getDay()]} ${dateDE(dayA)}`;
+  const ypos = (t) => ((Math.min(Math.max(t, dayA), dayB) - dayA) / HOUR) * PPH;
+  const pack = (items, h) => { let last = -99; return [...items].sort((a, b) => a.top - b.top).map((it) => { const top = Math.max(it.top, last + 2); last = top + h; return { ...it, top }; }); };
+  const daySleeps = allSleeps.filter((x) => x.e > dayA && x.s < dayB);
+  const dayFeeds = pack(feeds.filter((f) => f.t >= dayA && f.t < dayB).map((f) => ({ f, top: ypos(f.t) })), 20);
+  const dayDiapers = pack(diapers.filter((x) => x.t >= dayA && x.t < dayB).map((w) => ({ w, top: ypos(w.t) })), 20);
+  const dayList = now ? [
+    ...sleeps.filter((x) => x.e > dayA && x.s < dayB).map((x) => ({ ...x, type: "s", t: x.s })),
+    ...feeds.filter((f) => f.t >= dayA && f.t < dayB).map((f) => ({ ...f, type: "f" })),
+    ...diapers.filter((x) => x.t >= dayA && x.t < dayB).map((x) => ({ ...x, type: "w" })),
+  ].sort((a, b) => b.t - a.t) : [];
+
+  // Wochenansicht
+  const WPPH = 11;
+  const weekDays = now ? Array.from({ length: 7 }, (_, i) => { const off = weekOff * 7 - 6 + i; const a = at(now, off, 0, 0); return { off, a, b: a + DAY }; }) : [];
+
+  // Wachstum
+  const birthMs = birthTs || (now ? now - 162 * DAY : 0);
+  const growthSorted = [...growth].sort((a, b) => a.t - b.t);
+  const gPoints = growthSorted.filter((x) => (gMetric === "g" ? x.g : x.cm)).map((x) => ({ x: (x.t - birthMs) / DAY, y: gMetric === "g" ? x.g / 1000 : x.cm, t: x.t }));
+  const lastG = [...growthSorted].reverse().find((x) => x.g);
+  const lastCm = [...growthSorted].reverse().find((x) => x.cm);
+  const prevG = lastG ? [...growthSorted].reverse().find((x) => x.g && x.t < lastG.t) : null;
+  const ageAt = (t) => { const dd = Math.max(0, Math.floor((t - birthMs) / DAY)); const mm = Math.floor(dd / 30.44); return dd < 7 ? "Geburt" : mm < 1 ? `${Math.floor(dd / 7)} Wo.` : `${mm} Mon.`; };
+  const parseNum = (v) => { const n = parseFloat(String(v).replace(",", ".")); return Number.isFinite(n) ? n : null; };
+  const gKg = parseNum(gInKg), gCmV = parseNum(gInCm);
+  const gDateTs = gInDate ? new Date(`${gInDate}T12:00:00`).getTime() : null;
+  const gErr = !gDateTs ? "Bitte ein Datum wählen." : now && gDateTs > now + DAY ? "Das Datum liegt in der Zukunft." : gKg === null && gCmV === null ? "Gewicht oder Größe eintragen." : gKg !== null && (gKg < 0.5 || gKg > 25) ? "Gewicht bitte in kg, z. B. 6,85." : gCmV !== null && (gCmV < 30 || gCmV > 130) ? "Größe bitte in cm, z. B. 64,5." : "";
+  const saveGrowth = () => {
+    if (gErr) return;
+    setGrowth((s) => [...s, { id: uid(), t: gDateTs, g: gKg !== null ? Math.round(gKg * 1000) : null, cm: gCmV, by }]);
+    setGAdd(false); setGInKg(""); setGInCm(""); setSaved("Messung gespeichert.");
+  };
+  const chart = (() => {
+    const W = 320, H = 160, L = 38, R = 10, T = 12, B = 24;
+    if (gPoints.length === 0) return null;
+    const xmax = Math.max(30, ...gPoints.map((p) => p.x), now ? (now - birthMs) / DAY : 30);
+    const ys = gPoints.map((p) => p.y);
+    let y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const padY = Math.max((y1 - y0) * 0.15, gMetric === "g" ? 0.3 : 1.5);
+    y0 = Math.max(0, y0 - padY); y1 += padY;
+    const X = (x) => L + (x / xmax) * (W - L - R);
+    const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+    const months = Math.floor(xmax / 30.44);
+    const xt = Array.from({ length: months + 1 }, (_, i) => i).filter((i) => months <= 6 || i % 2 === 0);
+    const yt = [y0, (y0 + y1) / 2, y1];
+    const d = gPoints.map((p, i) => `${i ? "L" : "M"}${X(p.x).toFixed(1)} ${Y(p.y).toFixed(1)}`).join(" ");
+    return { W, H, L, R, T, B, X, Y, xt, yt, d };
+  })();
+
   // ---------- Bericht
   const report = now ? [
     `Babytakt-Bericht für ${babyName} (${ageText}) · ${dateDE(at(now, -6, 0, 0))}–${dateDE(at(now, -1, 0, 0))}`,
@@ -604,6 +714,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     `Mahlzeiten: Ø ${num(feedsPerDay)} Milchmahlzeiten pro Tag, tagsüber etwa alle ${hm(avgInt)}. Stillen links ${sideL} % / rechts ${100 - sideL} %${bottleAvg ? `, Fläschchen Ø ${Math.round(bottleAvg)} ml` : ""}.`,
     `Beikost: ${Object.keys(tried).length ? Object.entries(tried).map(([f, t]) => `${f} (seit ${dateDE(t)})`).join(", ") : "noch nicht begonnen"}.`,
     `Windeln: Ø ${num(wetAvg)} Pipi-Windeln pro Tag.`,
+    `Wachstum: ${lastG ? `${num(lastG.g / 1000, 2)} kg (${dateDE(lastG.t)})` : "–"}${lastCm ? `, ${num(lastCm.cm)} cm (${dateDE(lastCm.t)})` : ""}.`,
   ].join("\n") : "";
   const copyReport = async () => {
     try { await navigator.clipboard.writeText(report); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (e) { /* Kopieren nicht erlaubt */ }
@@ -716,7 +827,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
               <span className="bt-nlbl">Windel</span>
               <div className="bt-three">
                 <button className="bt-act soft big" onClick={() => saveDiaper("nass")}>Pipi</button>
-                <button className="bt-act soft big" onClick={() => saveDiaper("voll")}>Kaka</button>
+                <button className="bt-act soft big" onClick={() => saveDiaper("voll")}>Stuhl</button>
                 <button className="bt-act soft big" onClick={() => saveDiaper("beides")}>Beides</button>
               </div>
             </div>
@@ -903,10 +1014,10 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                   <div className="bt-sheet">
                     <div className="bt-three">
                       <button className="bt-act soft" onClick={() => { saveDiaper("nass"); setMode(null); }}>Pipi</button>
-                      <button className="bt-act soft" onClick={() => { saveDiaper("voll"); setMode(null); }}>Kaka</button>
+                      <button className="bt-act soft" onClick={() => { saveDiaper("voll"); setMode(null); }}>Stuhl</button>
                       <button className="bt-act soft" onClick={() => { saveDiaper("beides"); setMode(null); }}>Beides</button>
                     </div>
-                    <p className="bt-hint small">Heute: {wetToday}× Pipi, {fullToday}× Kaka. Ab etwa dem 5. Lebenstag sind 5–6 Pipi-Windeln am Tag ein gutes Zeichen, dass dein Baby genug trinkt.</p>
+                    <p className="bt-hint small">Heute: {wetToday}× Pipi, {fullToday}× Stuhl. Ab etwa dem 5. Lebenstag sind 5–6 Pipi-Windeln am Tag ein gutes Zeichen, dass dein Baby genug trinkt.</p>
                   </div>
                 )}
                 {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
@@ -933,6 +1044,218 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                     ))}
                     {Object.keys(tried).length > 0 && <p className="bt-hint small">Schon probiert: {Object.keys(tried).join(", ")}</p>}
                   </div>
+                )}
+              </>
+            )}
+
+            {/* ======================= ÜBERBLICK ======================= */}
+            {now && tab === "blick" && (
+              <>
+                <div className="bt-seg bt-segtop" role="tablist">
+                  {[["kurz", "Kurzüberblick"], ["verlauf", "Verlauf"], ["wachstum", "Wachstum"]].map(([k, l]) => (
+                    <button key={k} role="tab" aria-selected={blickView === k} className={blickView === k ? "on" : ""} onClick={() => setBlickView(k)}>{l}</button>
+                  ))}
+                </div>
+
+                {blickView === "kurz" && (
+                  <>
+                    <div className="bt-range">
+                      {[["seit", "Seit zuletzt"], ["6", "6 Std"], ["12", "12 Std"], ["24", "24 Std"]].map(([k, l]) => (
+                        <button key={k} className={blickRange === k ? "on" : ""} onClick={() => setBlickRange(k)}>{l}</button>
+                      ))}
+                    </div>
+                    <p className="bt-intro">{winLabel[0].toUpperCase() + winLabel.slice(1)}</p>
+
+                    <div className="bt-sum feed">
+                      <span className="bt-sumic"><Icon d={ICON_BOTTLE} /></span>
+                      <div>
+                        <strong>Mahlzeiten</strong>
+                        <p><b>Gesamt:</b> {feedSum}</p>
+                        <p><b>Zuletzt:</b> {lastFeed ? `${ago(lastFeed.t + lastFeed.d)} · ${FEED[lastFeed.k]} · ${feedText(lastFeed)}` : "–"}</p>
+                      </div>
+                    </div>
+                    <div className="bt-sum diaper">
+                      <span className="bt-sumic"><Icon d={ICON_DIAPER} /></span>
+                      <div>
+                        <strong>Windeln</strong>
+                        <p><b>Gesamt:</b> {diaperSum}</p>
+                        <p><b>Zuletzt:</b> {lastDiaper ? `${ago(lastDiaper.t)} · ${DIAPER[lastDiaper.k]}` : "–"}</p>
+                      </div>
+                    </div>
+                    <div className="bt-sum sleep">
+                      <span className="bt-sumic"><Icon d={NAV[0][2]} /></span>
+                      <div>
+                        <strong>Schlaf</strong>
+                        <p><b>Gesamt:</b> {sleepSum}</p>
+                        <p><b>Jetzt:</b> {sleepStart && !runLong ? `schläft seit ${clock(sleepStart)}` : lastEnd && !noSleepLong ? `wach seit ${clock(lastEnd)}` : "–"}</p>
+                      </div>
+                    </div>
+
+                    <div className="bt-two bt-gap">
+                      <button className="bt-act soft" onClick={() => setBlickView("verlauf")}>Verlauf ansehen</button>
+                      <button className="bt-act" onClick={() => { setLastSeen(Date.now()); setBlickRange("seit"); setSaved("Alles klar – ab jetzt zeigt „Seit zuletzt“ nur noch Neues."); }}>Bin auf dem Stand</button>
+                    </div>
+                    {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
+                    <button className="bt-textbtn" onClick={copySummary}>{copiedSum ? "✓ Kopiert" : "Als Text kopieren – z. B. für die Hebamme"}</button>
+                  </>
+                )}
+
+                {blickView === "verlauf" && (
+                  <>
+                    <div className="bt-range">
+                      {[["tag", "Tag"], ["woche", "Woche"], ["liste", "Liste"]].map(([k, l]) => (
+                        <button key={k} className={verlaufView === k ? "on" : ""} onClick={() => setVerlaufView(k)}>{l}</button>
+                      ))}
+                    </div>
+
+                    {verlaufView !== "woche" ? (
+                      <div className="bt-datenav">
+                        <button onClick={() => setDayOff((d) => d - 1)} aria-label="Tag zurück">←</button>
+                        <strong>{dayLabel}</strong>
+                        <button onClick={() => setDayOff((d) => Math.min(0, d + 1))} disabled={dayOff === 0} aria-label="Tag vor">→</button>
+                        {dayOff !== 0 && <button className="bt-today" onClick={() => setDayOff(0)}>Heute</button>}
+                      </div>
+                    ) : (
+                      <div className="bt-datenav">
+                        <button onClick={() => setWeekOff((w) => w - 1)} aria-label="Woche zurück">←</button>
+                        <strong>{dateDE(weekDays[0].a)} – {dateDE(weekDays[6].a)}</strong>
+                        <button onClick={() => setWeekOff((w) => Math.min(0, w + 1))} disabled={weekOff === 0} aria-label="Woche vor">→</button>
+                        {weekOff !== 0 && <button className="bt-today" onClick={() => setWeekOff(0)}>Heute</button>}
+                      </div>
+                    )}
+
+                    <div className="bt-legend2">
+                      <span><i className="s" /> Schlaf</span><span><i className="f" /> Essen</span><span><i className="w" /> Windel</span>
+                    </div>
+
+                    {verlaufView === "tag" && (
+                      <div className="bt-tl" style={{ height: 24 * PPH + 10 }}>
+                        <div className="bt-tl-axis">
+                          {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => <span key={h} style={{ top: h * PPH }}>{pad(h)}:00</span>)}
+                        </div>
+                        <div className="bt-tl-lanes">
+                          {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => <i key={h} className="bt-tl-line" style={{ top: h * PPH }} />)}
+                          {daySleeps.map((x) => {
+                            const top = ypos(x.s), h = Math.max(ypos(x.e) - top, 6);
+                            return (
+                              <div key={x.id} className={"bt-tl-sleep" + (x.run ? " run" : "")} style={{ top, height: h }} title={`${clock(x.s)} – ${x.run ? "jetzt" : clock(x.e)}`}>
+                                {h >= 20 && <span>{isNight(x.s) ? "Nacht" : "Schläfchen"} · {hm((x.run ? now : x.e) - x.s)}</span>}
+                              </div>
+                            );
+                          })}
+                          {dayFeeds.map(({ f, top }) => <div key={f.id} className="bt-tl-pill feed" style={{ top }}>{feedShort(f)}</div>)}
+                          {dayDiapers.map(({ w, top }) => <div key={w.id} className="bt-tl-pill diaper" style={{ top }}>{w.k === "nass" ? "Pipi" : w.k === "voll" ? "Stuhl" : "Beides"}</div>)}
+                          {dayOff === 0 && <i className="bt-tl-now" style={{ top: ypos(now) }}><span>{clock(now)}</span></i>}
+                        </div>
+                      </div>
+                    )}
+
+                    {verlaufView === "woche" && (
+                      <div className="bt-wv">
+                        <div className="bt-wv-head">
+                          <span />
+                          {weekDays.map((d) => <span key={d.off} className={d.off === 0 ? "today" : ""}>{WDS[new Date(d.a).getDay()]}<b>{new Date(d.a).getDate()}</b></span>)}
+                        </div>
+                        <div className="bt-wv-grid" style={{ height: 24 * WPPH }}>
+                          <div className="bt-wv-axis">{[0, 6, 12, 18, 24].map((h) => <span key={h} style={{ top: h * WPPH }}>{pad(h)}</span>)}</div>
+                          {weekDays.map((d) => {
+                            const yy = (t) => ((Math.min(Math.max(t, d.a), d.b) - d.a) / HOUR) * WPPH;
+                            return (
+                              <div key={d.off} className={"bt-wv-col" + (d.off === 0 ? " today" : "")}>
+                                {allSleeps.filter((x) => x.e > d.a && x.s < d.b).map((x) => <i key={x.id} className="s" style={{ top: yy(x.s), height: Math.max(yy(x.e) - yy(x.s), 3) }} />)}
+                                {feeds.filter((f) => f.t >= d.a && f.t < d.b).map((f) => <i key={f.id} className="f" style={{ top: yy(f.t) }} />)}
+                                {diapers.filter((x) => x.t >= d.a && x.t < d.b).map((x) => <i key={x.id} className="w" style={{ top: yy(x.t) }} />)}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {verlaufView === "liste" && (
+                      <div className="bt-log">
+                        {dayList.length === 0 && <p className="bt-empty">Für diesen Tag gibt es noch keine Einträge.</p>}
+                        {dayList.map((x) => (
+                          <div className="bt-row" key={x.type + x.id}>
+                            <span className="bt-rt">{clock(x.t)}</span>
+                            <span className="bt-rw">
+                              <b className={"bt-dot " + (x.type === "s" ? "S" : x.type === "w" ? "W" : x.k)} />
+                              {x.type === "s" ? `${isNight(x.s) ? "Nacht" : "Schläfchen"} bis ${clock(x.e)} · ${dur(x.e - x.s)}` : x.type === "w" ? `Windel · ${DIAPER[x.k]}` : `${FEED[x.k]} · ${feedText(x)}`}
+                            </span>
+                            <Badge who={x.by} />
+                            <button className="bt-del" onClick={() => (x.type === "s" ? setSleeps : x.type === "w" ? setDiapers : setFeeds)((s) => s.filter((i) => i.id !== x.id))} aria-label="Eintrag löschen">×</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {blickView === "wachstum" && (
+                  <>
+                    <div className="bt-growcards">
+                      <div>
+                        <span>Gewicht</span>
+                        <strong>{lastG ? `${num(lastG.g / 1000, 2)} kg` : "–"}</strong>
+                        <em>{lastG ? (prevG ? `${lastG.g - prevG.g >= 0 ? "+" : "–"} ${Math.abs(lastG.g - prevG.g)} g seit ${dateDE(prevG.t)}` : `am ${dateDE(lastG.t)}`) : "noch nicht eingetragen"}</em>
+                      </div>
+                      <div>
+                        <span>Größe</span>
+                        <strong>{lastCm ? `${num(lastCm.cm)} cm` : "–"}</strong>
+                        <em>{lastCm ? `am ${dateDE(lastCm.t)}` : "noch nicht eingetragen"}</em>
+                      </div>
+                    </div>
+
+                    <div className="bt-range">
+                      {[["g", "Gewicht"], ["cm", "Größe"]].map(([k, l]) => <button key={k} className={gMetric === k ? "on" : ""} onClick={() => setGMetric(k)}>{l}</button>)}
+                    </div>
+                    {chart ? (
+                      <svg className="bt-chart" viewBox={`0 0 ${chart.W} ${chart.H}`} role="img" aria-label={gMetric === "g" ? "Gewichtskurve" : "Größenkurve"}>
+                        {chart.yt.map((y, i) => (
+                          <g key={i}>
+                            <line x1={chart.L} x2={chart.W - chart.R} y1={chart.Y(y)} y2={chart.Y(y)} className="grid" />
+                            <text x={chart.L - 6} y={chart.Y(y) + 4} textAnchor="end">{num(y, gMetric === "g" ? 1 : 0)}</text>
+                          </g>
+                        ))}
+                        {chart.xt.map((m) => <text key={m} x={chart.X(m * 30.44)} y={chart.H - 6} textAnchor="middle">{m === 0 ? "Geb." : `${m} M`}</text>)}
+                        <path d={chart.d} className="line" />
+                        {gPoints.map((p, i) => <circle key={i} cx={chart.X(p.x)} cy={chart.Y(p.y)} r={i === gPoints.length - 1 ? 5 : 3.5} className={i === gPoints.length - 1 ? "dot last" : "dot"} />)}
+                      </svg>
+                    ) : <p className="bt-empty">Noch keine Messung. Trag die erste ein – zum Beispiel die Werte aus dem gelben Heft.</p>}
+                    <p className="bt-hint small center">{gMetric === "g" ? "Gewicht in kg" : "Größe in cm"} nach Alter in Monaten</p>
+
+                    {!gAdd ? (
+                      <button className="bt-act bt-gap" onClick={() => { setGAdd(true); setGInDate(isoDate(now)); }}>+ Neue Messung</button>
+                    ) : (
+                      <div className="bt-sheet">
+                        <div className="bt-form3">
+                          <label>Datum<input type="date" value={gInDate} max={isoDate(now)} onChange={(e) => setGInDate(e.target.value)} /></label>
+                          <label>Gewicht (kg)<input inputMode="decimal" placeholder="z. B. 6,85" value={gInKg} onChange={(e) => setGInKg(e.target.value)} /></label>
+                          <label>Größe (cm)<input inputMode="decimal" placeholder="z. B. 64,5" value={gInCm} onChange={(e) => setGInCm(e.target.value)} /></label>
+                        </div>
+                        {gErr && (gInKg || gInCm) && <p className="bt-hint small">{gErr}</p>}
+                        <div className="bt-two bt-gap">
+                          <button className="bt-act soft" onClick={() => setGAdd(false)}>Abbrechen</button>
+                          <button className="bt-act" disabled={!!gErr} onClick={saveGrowth}>Speichern</button>
+                        </div>
+                      </div>
+                    )}
+                    {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
+
+                    {growthSorted.length > 0 && <button className="bt-textbtn" onClick={() => setGAll((o) => !o)}>Alle Messungen ({growthSorted.length}) {gAll ? "–" : "+"}</button>}
+                    {gAll && (
+                      <div className="bt-log">
+                        {[...growthSorted].reverse().map((x) => (
+                          <div className="bt-row" key={x.id}>
+                            <span className="bt-rt">{dateDE(x.t)}</span>
+                            <span className="bt-rw">{ageAt(x.t)} · {[x.g ? `${num(x.g / 1000, 2)} kg` : "", x.cm ? `${num(x.cm)} cm` : ""].filter(Boolean).join(" · ")}</span>
+                            <button className="bt-del" onClick={() => setGrowth((s) => s.filter((i) => i.id !== x.id))} aria-label="Messung löschen">×</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="bt-hint small center">Kurven zum Vergleich mit anderen Babys (Perzentilen) können wir im fertigen Produkt ergänzen – abgestimmt mit einer Fachperson.</p>
+                  </>
                 )}
               </>
             )}
@@ -1324,9 +1647,78 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         .bt-legal{margin-top:18px;font-size:11px;line-height:1.5;color:var(--muted);text-align:center}
         .bt-legal a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 
+        .bt-segtop{margin-top:4px}
+        .bt-seg{display:flex;gap:3px;background:var(--s);border-radius:16px;padding:4px}
+        .bt .bt-seg button{flex:1;border:0;background:none;border-radius:12px;font-weight:600;font-size:13px;padding:9px 0;cursor:pointer;color:var(--muted)}
+        .bt .bt-seg button.on{background:#fff;color:var(--t);box-shadow:0 1px 3px rgba(58,51,70,.08)}
+        .bt-range{display:flex;gap:6px;margin-top:12px}
+        .bt .bt-range button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:999px;font-weight:600;font-size:12.5px;padding:8px 2px;cursor:pointer;color:var(--muted);white-space:nowrap}
+        .bt .bt-range button.on{background:var(--c);border-color:var(--c);color:var(--t)}
+        .bt-gap{margin-top:14px}
+        .bt-sum{display:flex;gap:12px;align-items:flex-start;border-radius:20px;padding:14px;margin-top:10px}
+        .bt-sum strong{display:block;font-size:15.5px;margin-bottom:3px}
+        .bt-sum p{font-size:13px;line-height:1.5;color:var(--ink)}
+        .bt-sum p b{font-weight:600;color:var(--muted)}
+        .bt-sumic{flex-shrink:0;width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
+        .bt-sum.feed{background:#FFF3EE}.bt-sum.feed .bt-sumic{background:#F8C6B4;color:#8A4430}
+        .bt-sum.diaper{background:#FFF7EC}.bt-sum.diaper .bt-sumic{background:#F9D3A6;color:#86531C}
+        .bt-sum.sleep{background:#F1F3FD}.bt-sum.sleep .bt-sumic{background:#B9C1F0;color:#3B4380}
+        .bt-datenav{display:flex;align-items:center;gap:10px;margin-top:14px}
+        .bt .bt-datenav button{width:36px;height:36px;border-radius:50%;border:0;background:var(--s);color:var(--t);font-size:17px;cursor:pointer}
+        .bt .bt-datenav button:disabled{opacity:.35;cursor:default}
+        .bt-datenav strong{flex:1;text-align:center;font-size:15px}
+        .bt .bt-datenav .bt-today{width:auto;border-radius:999px;padding:0 12px;font-size:12.5px;font-weight:700}
+        .bt-legend2{display:flex;justify-content:center;gap:14px;margin:12px 0 6px;font-size:11.5px;color:var(--muted)}
+        .bt-legend2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+        .bt-legend2 i.s,.bt-wv-col i.s{background:#C9D0F4}
+        .bt-legend2 i.f,.bt-wv-col i.f{background:#F4AE96}
+        .bt-legend2 i.w,.bt-wv-col i.w{background:#EFC07E}
+        .bt-tl{position:relative;margin-top:8px}
+        .bt-tl-axis{position:absolute;left:0;top:0;bottom:0;width:40px}
+        .bt-tl-axis span{position:absolute;left:0;transform:translateY(-50%);font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+        .bt-tl-lanes{position:absolute;left:44px;right:0;top:0;bottom:0}
+        .bt-tl-line{position:absolute;left:0;right:0;height:1px;background:var(--lineSoft)}
+        .bt-tl-sleep{position:absolute;left:0;width:38%;border-radius:10px;background:#E3E7FB;border:1.5px solid #C9D0F4;overflow:hidden;display:flex;align-items:center;padding:0 7px}
+        .bt-tl-sleep.run{border-style:dashed}
+        .bt-tl-sleep span{font-size:10.5px;font-weight:600;color:#3B4380;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .bt-tl-pill{position:absolute;height:20px;border-radius:999px;font-size:10.5px;font-weight:600;display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .bt-tl-pill.feed{left:40%;width:34%;background:#FFE7DE;color:#8A4430;border:1.5px solid #F4AE96}
+        .bt-tl-pill.diaper{left:76%;width:24%;background:#FFF1DC;color:#86531C;border:1.5px solid #EFC07E}
+        .bt-tl-now{position:absolute;left:-6px;right:0;height:2px;background:#E58AA8;border-radius:2px}
+        .bt-tl-now span{position:absolute;left:-40px;top:-7px;width:38px;text-align:right;font-size:10px;font-weight:700;color:#C25B7E;background:#FFFDFC;line-height:16px}
+        .bt-wv{margin-top:6px}
+        .bt-wv-head,.bt-wv-grid{display:grid;grid-template-columns:28px repeat(7,1fr);gap:4px}
+        .bt-wv-head span{text-align:center;font-size:11px;font-weight:600;color:var(--muted);line-height:1.2;border-radius:10px;padding:4px 0}
+        .bt-wv-head span b{display:block;font-size:13px;color:var(--ink)}
+        .bt-wv-head span.today{background:var(--s);color:var(--t)}
+        .bt-wv-grid{position:relative;margin-top:6px}
+        .bt-wv-axis{position:relative}
+        .bt-wv-axis span{position:absolute;left:0;transform:translateY(-50%);font-size:10px;color:var(--muted)}
+        .bt-wv-col{position:relative;background:#FBF9FC;border-radius:8px}
+        .bt-wv-col.today{background:var(--s)}
+        .bt-wv-col i{position:absolute;display:block}
+        .bt-wv-col i.s{left:0;right:0;border-radius:6px}
+        .bt-wv-col i.f{left:2px;width:55%;height:3px;border-radius:2px}
+        .bt-wv-col i.w{right:2px;width:35%;height:3px;border-radius:2px}
+        .bt-dot.S{background:#C9D0F4}
+        .bt-growcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+        .bt-growcards div{background:var(--s);border-radius:20px;padding:14px}
+        .bt-growcards span{display:block;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--t)}
+        .bt-growcards strong{display:block;font-family:var(--disp);font-size:24px;margin-top:4px}
+        .bt-growcards em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);margin-top:2px}
+        .bt-chart{width:100%;height:auto;margin-top:10px;display:block}
+        .bt-chart .grid{stroke:var(--lineSoft);stroke-width:1}
+        .bt-chart text{font:10.5px var(--sans);fill:var(--muted)}
+        .bt-chart .line{fill:none;stroke:var(--t);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+        .bt-chart .dot{fill:#fff;stroke:var(--t);stroke-width:2}
+        .bt-chart .dot.last{fill:var(--c)}
+        .bt-form3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .bt-form3 label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+        .bt-form3 label:first-child{grid-column:1/-1}
+        .bt-form3 input{font:500 15px var(--sans);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:11px 12px;background:#fff;width:100%;min-width:0}
         .bt-nav{display:flex;border-top:1px solid var(--line);background:#FFFDFC;padding:8px 6px 10px}
-        .bt .bt-nav button{flex:1;min-width:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 0;cursor:pointer;color:#A69FB0;font-size:11px;font-weight:600}
-        .bt-navic{display:grid;place-items:center;width:44px;height:30px;border-radius:999px;transition:background .2s}
+        .bt .bt-nav button{flex:1;min-width:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 0;cursor:pointer;color:#A69FB0;font-size:10.5px;font-weight:600;white-space:nowrap}
+        .bt-navic{display:grid;place-items:center;width:42px;height:30px;border-radius:999px;transition:background .2s}
         .bt .bt-nav button.on{color:var(--ic)}
         .bt-nav button.on .bt-navic{background:var(--ib)}
 

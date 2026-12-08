@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import BabytaktLogo from "./BabytaktLogo";
+import { useBabySounds, SoundPanel, soundStatus } from "./BabytaktSounds";
+import BabytaktWehen from "./BabytaktWehen";
+import BabytaktMomente from "./BabytaktMomente";
 
 /* Muster-Produkt „Babytakt“: Schlaf- und Ess-Tracker mit passenden Tipps, Soforthilfe und Bericht
    für Eltern im ersten Jahr. Läuft komplett im Browser: Einträge werden nur auf diesem Gerät gespeichert
@@ -199,6 +202,11 @@ const THEMES = {
   tipps: { c: "#B4E1D2", s: "#EEF9F5", t: "#2A6B58" },
   sos: { c: "#F9D3A6", s: "#FFF7EC", t: "#86531C" },
   baby: { c: "#D5C6EE", s: "#F7F2FC", t: "#5E4687" },
+  momente: { c: "#EBC6E4", s: "#FCF2FA", t: "#7A3F70" },
+  mehr: { c: "#D8D2E4", s: "#F6F4F9", t: "#4E4560" },
+  wehen: { c: "#F4C4C4", s: "#FFF3F3", t: "#8A3A3A" },
+  sounds: { c: "#C6D2F3", s: "#F2F5FD", t: "#34507F" },
+  remind: { c: "#F4DFA0", s: "#FFFAEA", t: "#765811" },
 };
 const ICON_MOON = <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>;
 const ICON_SUN = <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" /></svg>;
@@ -206,13 +214,28 @@ const ICON_DROP = <path d="M12 3.5c3.2 4.2 6 7.4 6 10.6a6 6 0 0 1-12 0c0-3.2 2.8
 const ICON_BOTTLE = <path d="M10 2h4M10.5 2v3L8.5 8v12a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2V8l-2-3V2M8.5 12h7M8.5 16h7" />;
 const ICON_SPOON = <path d="M12 3c2.2 0 4 2 4 4.8 0 2.3-1.4 4-3 4.5V21h-2v-8.7c-1.6-.5-3-2.2-3-4.5C8 5 9.8 3 12 3z" />;
 const ICON_DIAPER = <path d="M3.5 7h17v3.5a8.5 8.5 0 0 1-17 0V7zM8 7v3M16 7v3" />;
+// Bereiche, die über „Mehr“ erreichbar sind
+const MEHR_TABS = ["todo", "sounds", "remind", "wehen", "tipps", "sos"];
+const TITLES = { todo: "To-dos", sounds: "Einschlafgeräusche", remind: "Erinnerungen", wehen: "Wehentracker", tipps: "Tipps", sos: "Soforthilfe" };
+const TILE_ICONS = {
+  todo: <path key="d" d="M10 6h10M10 12h10M10 18h10M3.5 6l1.3 1.3L7.5 4.6M3.5 12l1.3 1.3 2.7-2.7M3.5 18l1.3 1.3 2.7-2.7" />,
+  tipps: <path key="t" d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" />,
+  sos: <g key="s"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" /><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9" /></g>,
+  sounds: <path key="n" d="M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />,
+  remind: <path key="r" d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4l2-2zM10 20.5a2 2 0 0 0 4 0" />,
+  wehen: <path key="w" d="M3 12h4l2.5-6 4 12 2.5-6H21" />,
+  baby: <path key="k" d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16.5 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 20c0-3 2.4-5 5-5s5 2 5 5M13.5 20c.3-2.4 1.6-4 3.5-4s3.4 1.6 3.8 4" />,
+};
+const sampleReminders = () => [
+  { id: "r1", text: "Vitamin D geben", time: "09:00", on: true },
+  { id: "r2", text: "Fläschchen auskochen", time: "20:00", on: false },
+];
 const NAV = [
   ["schlaf", "Schlaf", <path key="m" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />],
   ["essen", "Essen", <path key="b" d="M10 2h4M10.5 2v3L8.5 8v12a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2V8l-2-3V2M8.5 12h7M8.5 16h7" />],
   ["blick", "Überblick", <path key="u" d="M4 20V13M10 20V5M16 20v-9M21 20H3" />],
-  ["todo", "To-dos", <path key="d" d="M10 6h10M10 12h10M10 18h10M3.5 6l1.3 1.3L7.5 4.6M3.5 12l1.3 1.3 2.7-2.7M3.5 18l1.3 1.3 2.7-2.7" />],
-  ["tipps", "Tipps", <path key="t" d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" />],
-  ["sos", "SOS", <g key="s"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" /><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9" /></g>],
+  ["momente", "Momente", <path key="st" d="M12 3.5l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.1l-5.1 2.8 1.1-5.6-4.2-3.9 5.7-.7z" />],
+  ["mehr", "Mehr", <path key="mm" d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z" />],
 ];
 
 // ---------------------------------------------------------------- Hilfsfunktionen
@@ -353,6 +376,16 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [photo, setPhoto] = useState(null); // Foto vom Baby, verkleinert, nur auf dem Gerät
   const [nightBottle, setNightBottle] = useState(false);
   const [greetPick, setGreetPick] = useState(0);
+  const [kidId, setKidId] = useState("k1"); // aktives Kind
+  const [others, setOthers] = useState([]); // weitere Kinder (gespeicherte Stände)
+  const [kidConfirm, setKidConfirm] = useState(null);
+  const [reminders, setReminders] = useState([]);
+  const [napHint, setNapHint] = useState(true);
+  const [remDone, setRemDone] = useState({}); // Erinnerung → Tag, an dem sie erledigt wurde
+  const [snooze, setSnooze] = useState({});
+  const [napSeen, setNapSeen] = useState(null);
+  const [newRem, setNewRem] = useState({ text: "", time: "09:00" });
+  const snd = useBabySounds();
   const [blickView, setBlickView] = useState("kurz");
   const [blickRange, setBlickRange] = useState("24");
   const [lastSeen, setLastSeen] = useState(null);
@@ -401,6 +434,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     setSleeps(d.sleeps); setSleepStart(d.running); setFeeds(d.feeds); setDiapers(d.diapers); setFeedRun(null);
     setTodos(sampleTodos(t));
     setGrowth(sampleGrowth(new Date(`${isoDate(t - 162 * DAY)}T00:00:00`).getTime(), t));
+    setReminders((r) => (r.length ? r : sampleReminders()));
     setIsSample(true); setSampleDay(isoDate(t));
   };
   useEffect(() => {
@@ -418,6 +452,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
       setFeedRun(v.feedRun ?? null); setFav(v.fav || {}); setDone(v.done || {}); setIsSample(!!v.isSample);
       setTodos(Array.isArray(v.todos) ? v.todos : sampleTodos(t));
       setNight(!!v.night); setPhoto(v.photo || null); setSampleDay(v.sampleDay || null); setLastSeen(v.lastSeen || null);
+      setKidId(v.kidId || "k1"); setOthers(Array.isArray(v.others) ? v.others : []);
+      setReminders(Array.isArray(v.reminders) ? v.reminders : sampleReminders()); setNapHint(v.napHint !== false); setRemDone(v.remDone || {});
       setGrowth(Array.isArray(v.growth) ? v.growth : v.isSample ? sampleGrowth(new Date(`${v.birth || isoDate(t - 162 * DAY)}T00:00:00`).getTime(), t) : []);
       // Beispielwoche von gestern? Dann frisch erzeugen, eigene Einträge bleiben erhalten.
       if (v.isSample && v.sampleDay && v.sampleDay !== isoDate(t)) {
@@ -446,8 +482,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   // Jede Änderung sofort auf dem Gerät sichern
   useEffect(() => {
     if (!ready) return;
-    setPersist(store({ baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen }));
-  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen]);
+    setPersist(store({ baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen, kidId, others, reminders, napHint, remDone }));
+  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen, kidId, others, reminders, napHint, remDone]);
   const resetTo = (kind) => {
     wipe();
     if (kind === "leer") {
@@ -460,6 +496,32 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     return () => clearInterval(iv);
   }, [sleepStart, feedRun]);
   useEffect(() => { if (!saved) return; const t = setTimeout(() => setSaved(""), 4000); return () => clearTimeout(t); }, [saved]);
+
+  // Mehrere Kinder: aktives Kind liegt in den normalen Zuständen, die anderen als gespeicherter Stand
+  const kidSnap = () => ({ id: kidId, baby, birth, photo, sleeps, sleepStart, feeds, feedRun, diapers, growth, isSample, sampleDay, lastSeen });
+  const applyKid = (k) => {
+    setKidId(k.id); setBaby(k.baby ?? ""); setBirth(k.birth || isoDate(Date.now())); setPhoto(k.photo || null);
+    setSleeps(k.sleeps || []); setSleepStart(k.sleepStart ?? null); setFeeds(k.feeds || []); setFeedRun(k.feedRun ?? null);
+    setDiapers(k.diapers || []); setGrowth(k.growth || []); setIsSample(!!k.isSample); setSampleDay(k.sampleDay || null); setLastSeen(k.lastSeen || null);
+    setMode(null); setNapSeen(null);
+  };
+  const switchKid = (id) => {
+    const target = others.find((k) => k.id === id);
+    if (!target) return;
+    setOthers([...others.filter((k) => k.id !== id), kidSnap()]); applyKid(target);
+    setSaved(`Gewechselt zu ${target.baby || "eurem Baby"}.`);
+  };
+  const addKid = () => {
+    const t = Date.now();
+    setOthers([...others, kidSnap()]); applyKid({ id: `k${t.toString(36)}`, baby: "", birth: isoDate(t) });
+    setSaved("Neues Kind angelegt – trag oben Name und Geburtstag ein.");
+  };
+  const removeKid = (id) => {
+    try { window.localStorage.removeItem(`babytakt-momente-${id}`); } catch (e) { /* egal */ }
+    if (id === kidId) { const [next, ...rest] = others; if (!next) return; setOthers(rest); applyKid(next); }
+    else setOthers(others.filter((k) => k.id !== id));
+    setKidConfirm(null);
+  };
 
   const T = THEMES[tab];
   const go = (t) => { setTab(t); const el = document.getElementById("bt-body"); if (el) el.scrollTop = 0; };
@@ -508,7 +570,29 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     avgNap = avg(sleeps.filter((x) => !isNight(x.s) && x.s < at(now, 0, 0, 0) && x.s >= at(now, -6, 0, 0)).map((x) => (x.e - x.s) / MIN));
   }
   const awake = now && !sleepStart && lastEnd ? (now - lastEnd) / MIN : null;
-  const [w1, w2] = A.ww;
+  // Gelernter Rhythmus: Wachphasen der letzten 7 Tage, sortiert nach Reihenfolge am Tag
+  let learned = null;
+  if (now && !sleepStart && lastEnd) {
+    const byIdx = [], napCounts = [];
+    const morningWake = (d) => sleeps.filter((x) => isNight(x.s) && x.e >= at(now, d, 4, 0) && x.e <= at(now, d, 10, 30)).sort((p, q) => q.e - p.e)[0];
+    for (let d = -7; d <= -1; d++) {
+      const wake = morningWake(d);
+      if (!wake) continue;
+      const naps = sleeps.filter((x) => !isNight(x.s) && x.s > wake.e && x.s < at(now, d, 18, 0)).sort((p, q) => p.s - q.s);
+      let prev = wake.e;
+      naps.forEach((n, i) => { (byIdx[i] = byIdx[i] || []).push((n.s - prev) / MIN); prev = n.e; });
+      napCounts.push(naps.length);
+    }
+    const wakeToday = morningWake(0);
+    if (wakeToday && napCounts.length >= 3) {
+      const napsToday = sleeps.filter((x) => !isNight(x.s) && x.s > wakeToday.e && x.e <= now).length;
+      const usual = Math.round(avg(napCounts));
+      const arr = byIdx[napsToday] || [];
+      if (napsToday < usual && arr.length >= 3) learned = { mins: Math.round(avg(arr)), days: napCounts.length };
+      else if (napsToday >= usual) learned = { bed: true, days: napCounts.length };
+    }
+  }
+  const [w1, w2] = learned && learned.mins ? [Math.max(20, learned.mins - 20), learned.mins + 20] : A.ww;
   const noSleepLong = awake !== null && awake > 16 * 60;
   const runLong = !!(now && sleepStart && now - sleepStart > 16 * HOUR);
   let hint;
@@ -516,16 +600,20 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   else if (sleepStart) hint = { c: "calm", t: `${babyName} schläft.`, x: "Psst. Nutz die Zeit auch für dich: kurz hinlegen, etwas essen, durchatmen." };
   else if (awake === null) hint = { c: "calm", t: "Noch kein Schlaf eingetragen.", x: `Typisch mit ${ageDat}: ${A.wach} wach am Stück.` };
   else if (noSleepLong) hint = { c: "calm", t: "Schlaf vergessen einzutragen?", x: "Seit über 16 Stunden ist kein Schlaf eingetragen. Unter „Verlauf“ kannst du ihn nachtragen." };
-  else if (awake < w1) hint = { c: "ok", t: "Alles im grünen Bereich.", x: `Typisch mit ${ageDat}: ${A.wach} wach am Stück. Zeit zum Spielen und Kuscheln.` };
+  else if (awake < w1) hint = { c: "ok", t: "Alles im grünen Bereich.", x: learned && learned.mins ? `${babyName} ist meist ${hm(learned.mins * MIN)} wach am Stück. Zeit zum Spielen und Kuscheln.` : `Typisch mit ${ageDat}: ${A.wach} wach am Stück. Zeit zum Spielen und Kuscheln.` };
   else if (awake <= w2) hint = { c: "warn", t: "Bald Zeit für eine Pause.", x: "Achte jetzt auf Müdigkeitszeichen: Gähnen, Augenreiben, Wegschauen, Quengeln." };
   else hint = { c: "alert", t: "Schon länger wach als üblich.", x: "Reize runter, Licht dimmen, Nähe anbieten. Übermüdete Babys brauchen oft mehr Begleitung beim Einschlafen." };
   let forecast = null;
+  let nextNap = null; // Zeitpunkt für den Hinweis aufs nächste Schläfchen
   if (now && !sleepStart && lastEnd && !noSleepLong) {
     const ws = lastEnd + w1 * MIN, we = lastEnd + w2 * MIN;
-    const evening = new Date(now).getHours() >= 17 || new Date(ws).getHours() >= 18;
-    if (evening && avgBed && avgBed <= now) forecast = { l: "Sonst eingeschlafen um", v: clock(avgBed), s: "Zeit für die Abendroutine – unten zum Abhaken" };
-    else if (evening && avgBed) forecast = { l: "Schlafenszeit heute ca.", v: clock(avgBed), s: "euer Schnitt der letzten Woche" };
-    else forecast = { l: "Nächstes Müdigkeitsfenster", v: `${clock(ws)} – ${clock(we)}`, s: "Orientierung, dein Baby gibt den Takt vor" };
+    const evening = (learned && learned.bed) || new Date(now).getHours() >= 17 || new Date(ws).getHours() >= 18;
+    if (learned && learned.mins && !evening) {
+      nextNap = lastEnd + learned.mins * MIN;
+      forecast = { l: "Nächstes Schläfchen", v: `ca. ${clock(nextNap)}`, s: `gelernt aus euren letzten ${learned.days} Tagen` };
+    } else if (evening && avgBed && avgBed <= now) forecast = { l: "Sonst eingeschlafen um", v: clock(avgBed), s: "Zeit für die Abendroutine" };
+    else if (evening && avgBed) { nextNap = avgBed; forecast = { l: "Schlafenszeit heute", v: `ca. ${clock(avgBed)}`, s: "euer Schnitt der letzten Woche" }; }
+    else { nextNap = ws; forecast = { l: "Nächstes Müdigkeitsfenster", v: `${clock(ws)} – ${clock(we)}`, s: "Orientierung nach Alter – Babytakt lernt euren Rhythmus mit jedem Tag" }; }
   }
   // Tipp, der gerade passt
   let nowTip;
@@ -745,6 +833,39 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     return { W, H, L, R, T, B, X, Y, xt, yt, d };
   })();
 
+  // ---------- Erinnerungen
+  const todayIso = now ? isoDate(now) : "";
+  const dueRems = now ? reminders.filter((r) => {
+    if (!r.on || remDone[r.id] === todayIso) return false;
+    const [h, m] = r.time.split(":").map(Number);
+    return now >= at(now, 0, h, m) && (!snooze[r.id] || now >= snooze[r.id]);
+  }) : [];
+  const napDue = !!(napHint && nextNap && lastEnd && napSeen !== lastEnd && now >= nextNap - 10 * MIN && now < nextNap + 45 * MIN);
+  const addReminder = () => {
+    if (!newRem.text.trim() || !newRem.time) return;
+    setReminders((r) => [...r, { id: `r${Date.now().toString(36)}`, text: newRem.text.trim(), time: newRem.time, on: true }]);
+    setNewRem({ text: "", time: newRem.time }); setSaved("Erinnerung gespeichert.");
+  };
+  const Banners = (
+    <>
+      {dueRems.map((r) => (
+        <div className="bt-banner" key={r.id} role="status">
+          <span className="bt-bell"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{TILE_ICONS.remind}</svg></span>
+          <div><strong>{r.text}</strong><em>Erinnerung · {r.time} Uhr</em></div>
+          <button onClick={() => setSnooze((x) => ({ ...x, [r.id]: Date.now() + 15 * MIN }))}>15 Min</button>
+          <button className="ok" onClick={() => setRemDone((x) => ({ ...x, [r.id]: todayIso }))}>Erledigt</button>
+        </div>
+      ))}
+      {napDue && (
+        <div className="bt-banner nap" role="status">
+          <span className="bt-bell"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{NAV[0][2]}</svg></span>
+          <div><strong>Bald Zeit zum Schlafen</strong><em>{babyName} wird voraussichtlich gegen {clock(nextNap)} müde.</em></div>
+          <button className="ok" onClick={() => setNapSeen(lastEnd)}>Okay</button>
+        </div>
+      )}
+    </>
+  );
+
   // ---------- Bericht
   const report = now ? [
     `Babytakt-Bericht für ${babyName} (${ageText}) · ${dateDE(at(now, -6, 0, 0))}–${dateDE(at(now, -1, 0, 0))}`,
@@ -817,6 +938,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
             <button className="bt-nday" onClick={() => setNight(false)}>{ICON_SUN} Tag</button>
           </div>
           <div className="bt-nbody">
+            {Banners}
             <div className="bt-ncard">
               <span className="bt-nlbl">{runLong ? "Schlaf-Timer läuft seit über 16 Std" : sleepStart ? `${babyName} schläft seit ${clock(sleepStart)}` : lastEnd && !noSleepLong ? `${babyName} ist wach seit ${clock(lastEnd)}` : "Schlaf"}</span>
               <strong className="bt-nbig">{runLong ? "–" : sleepStart ? stopwatch(now - sleepStart) : lastEnd && !noSleepLong ? hm(now - lastEnd) : "–"}</strong>
@@ -863,6 +985,11 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
             </div>
 
             <div className="bt-ncard">
+              <span className="bt-nlbl">Einschlafgeräusche</span>
+              <SoundPanel snd={snd} compact />
+            </div>
+
+            <div className="bt-ncard">
               <span className="bt-nlbl">Windel</span>
               <div className="bt-three">
                 <button className="bt-act soft big" onClick={() => saveDiaper("nass")}>Pipi</button>
@@ -893,6 +1020,83 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
 
           <div className="bt-body" id="bt-body">
             {!now && tab !== "tipps" && tab !== "sos" && <p className="bt-hint">Wird geladen …</p>}
+            {now && Banners}
+            {MEHR_TABS.includes(tab) && (
+              <div className="bt-subhead">
+                <button onClick={() => go("mehr")} aria-label="Zurück zu Mehr">←</button>
+                <strong>{TITLES[tab]}</strong>
+              </div>
+            )}
+
+            {/* ======================= MEHR ======================= */}
+            {now && tab === "mehr" && (
+              <>
+                <p className="bt-intro">Alles Weitere für euren Alltag mit {babyName}.</p>
+                <div className="bt-hub">
+                  {[
+                    ["todo", "To-dos", `${openToday.length} heute offen`],
+                    ["sounds", "Einschlafgeräusche", snd.playing ? soundStatus(snd) : "Rauschen, Herzschlag, Spieluhr …"],
+                    ["remind", "Erinnerungen", `${reminders.filter((r) => r.on).length} aktiv${napHint ? " · Schlaf-Hinweis an" : ""}`],
+                    ["wehen", "Wehentracker", "für die Geburt – auch für Papa"],
+                    ["tipps", "Tipps", `passend zu ${ageDat}`],
+                    ["sos", "Soforthilfe", "wenn nichts mehr geht"],
+                    ["baby", "Kinder & Profil", others.length ? `${others.length + 1} Kinder` : "Name, Foto, Bericht"],
+                  ].map(([k, l, sub]) => (
+                    <button key={k} className="bt-hubtile" style={{ "--hc": THEMES[k].c, "--hs": THEMES[k].s, "--ht": THEMES[k].t }} onClick={() => go(k)}>
+                      <span className="bt-hubic"><Icon d={TILE_ICONS[k]} /></span>
+                      <strong>{l}</strong>
+                      <em>{sub}</em>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {/* ======================= MOMENTE ======================= */}
+            {now && tab === "momente" && (
+              <BabytaktMomente kidId={kidId} babyName={babyName} birthTs={birthTs || now - 162 * DAY} sample={isSample} now={now} />
+            )}
+
+            {/* ======================= EINSCHLAFGERÄUSCHE ======================= */}
+            {tab === "sounds" && (
+              <>
+                <p className="bt-intro">Gleichmäßige Geräusche erinnern viele Babys an den Bauch und helfen beim Einschlafen.</p>
+                <SoundPanel snd={snd} />
+                <p className="bt-hint small">Bitte leise einstellen und das Handy nicht ins Bett legen, sondern mit etwas Abstand. Die Lautstärke regelst du über die Tasten am Handy. Ob die Geräusche auch bei gesperrtem Bildschirm weiterlaufen, hängt vom Handy ab – am besten einmal ausprobieren.</p>
+              </>
+            )}
+
+            {/* ======================= ERINNERUNGEN ======================= */}
+            {now && tab === "remind" && (
+              <>
+                <label className="bt-switchrow">
+                  <span><strong>Hinweis vor dem nächsten Schläfchen</strong><em>Babytakt lernt euren Rhythmus und meldet sich etwa 10 Minuten vorher.</em></span>
+                  <input type="checkbox" className="bt-switch" checked={napHint} onChange={() => setNapHint((v) => !v)} />
+                </label>
+                <span className="bt-cap sp">Tägliche Erinnerungen</span>
+                {reminders.length === 0 && <p className="bt-empty">Noch keine Erinnerungen.</p>}
+                {reminders.map((r) => (
+                  <div className="bt-remrow" key={r.id}>
+                    <input type="checkbox" className="bt-switch" checked={r.on} onChange={() => setReminders((l) => l.map((x) => (x.id === r.id ? { ...x, on: !x.on } : x)))} aria-label={`${r.text} ein oder aus`} />
+                    <span className={"bt-remtxt" + (r.on ? "" : " off")}>{r.text}</span>
+                    <input type="time" value={r.time} onChange={(e) => setReminders((l) => l.map((x) => (x.id === r.id ? { ...x, time: e.target.value } : x)))} aria-label="Uhrzeit" />
+                    <button className="bt-del" onClick={() => setReminders((l) => l.filter((x) => x.id !== r.id))} aria-label="Erinnerung löschen">×</button>
+                  </div>
+                ))}
+                <div className="bt-sheet bt-gap">
+                  <div className="bt-remadd">
+                    <input value={newRem.text} maxLength={50} placeholder="z. B. Vitamin D geben" onChange={(e) => setNewRem((x) => ({ ...x, text: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") addReminder(); }} aria-label="Neue Erinnerung" />
+                    <input type="time" value={newRem.time} onChange={(e) => setNewRem((x) => ({ ...x, time: e.target.value }))} aria-label="Uhrzeit" />
+                  </div>
+                  <button className="bt-act bt-gap" disabled={!newRem.text.trim()} onClick={addReminder}>Erinnerung hinzufügen</button>
+                </div>
+                {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
+                <p className="bt-hint small">Erinnerungen erscheinen oben in der App, solange Babytakt geöffnet ist. Mitteilungen auch bei geschlossener App kommen im fertigen Produkt zusammen mit den Konten.</p>
+              </>
+            )}
+
+            {/* ======================= WEHEN ======================= */}
+            {tab === "wehen" && <BabytaktWehen />}
 
             {/* ======================= SCHLAF ======================= */}
             {now && tab === "schlaf" && (
@@ -908,10 +1112,14 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                   <strong className="bt-big">{runLong ? "–" : sleepStart ? stopwatch(now - sleepStart) : lastEnd && !noSleepLong ? hm(now - lastEnd) : "–"}</strong>
                   <SleepButton />
                 </div>
+                <button className={"bt-sndrow" + (snd.playing ? " on" : "")} onClick={() => go("sounds")}>
+                  <span>♪</span><b>{snd.playing ? soundStatus(snd) : "Einschlafgeräusche"}</b><i>→</i>
+                </button>
 
                 <div className={"bt-info " + hint.c}>
                   <strong>{hint.t}</strong>
                   <p>{forecast ? `${forecast.l}: ${forecast.v}` : hint.x}</p>
+                  {forecast && <span className="bt-src">{forecast.s}</span>}
                   {NT && (
                     <button className="bt-tipline" onClick={() => setNowTipOpen((o) => !o)} aria-expanded={nowTipOpen}>
                       <span>Tipp: {NT.t}</span><b>{nowTipOpen ? "–" : "+"}</b>
@@ -1468,6 +1676,29 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
             {now && tab === "baby" && (
               <>
                 <button className="bt-textbtn back" onClick={() => go("schlaf")}>← Zurück</button>
+                <span className="bt-cap">Eure Kinder</span>
+                <div className="bt-kids">
+                  {[kidSnap(), ...others].map((k) => (
+                    <div className={"bt-kid" + (k.id === kidId ? " on" : "")} key={k.id}>
+                      <button className="bt-kidmain" onClick={() => k.id !== kidId && switchKid(k.id)} disabled={k.id === kidId}>
+                        {k.photo ? <img src={k.photo} alt="" /> : <span className="bt-kidini">{(k.baby || "?").slice(0, 1)}</span>}
+                        <span><strong>{k.baby || "Ohne Namen"}</strong><em>{k.id === kidId ? "gerade ausgewählt" : "antippen zum Wechseln"}</em></span>
+                      </button>
+                      {others.length > 0 && <button className="bt-del" onClick={() => setKidConfirm(k.id)} aria-label="Kind entfernen">×</button>}
+                    </div>
+                  ))}
+                  {kidConfirm && (
+                    <div className="bt-sheet">
+                      <p className="bt-hint">{([kidSnap(), ...others].find((k) => k.id === kidConfirm) || {}).baby || "Dieses Kind"} mit allen Einträgen und Momenten löschen?</p>
+                      <div className="bt-two bt-gap">
+                        <button className="bt-act soft" onClick={() => setKidConfirm(null)}>Abbrechen</button>
+                        <button className="bt-act" onClick={() => removeKid(kidConfirm)}>Ja, löschen</button>
+                      </div>
+                    </div>
+                  )}
+                  <button className="bt-act soft bt-gap" onClick={addKid}>+ Weiteres Kind</button>
+                </div>
+                <span className="bt-cap sp">{babyName || "Euer Baby"}</span>
                 <div className="bt-picrow">
                   <Avatar size={84} />
                   <div>
@@ -1536,7 +1767,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
 
           <nav className="bt-nav" aria-label="Bereiche">
             {NAV.map(([k, l, icon]) => (
-              <button key={k} className={tab === k ? "on" : ""} style={{ "--ic": THEMES[k].t, "--ib": THEMES[k].s }} onClick={() => go(k)} aria-current={tab === k ? "page" : undefined}>
+              <button key={k} className={(MEHR_TABS.includes(tab) ? "mehr" : tab) === k ? "on" : ""} style={{ "--ic": THEMES[k].t, "--ib": THEMES[k].s }} onClick={() => go(k)} aria-current={tab === k ? "page" : undefined}>
                 <span className="bt-navic"><Icon d={icon} /></span>
                 <span>{l}</span>
               </button>
@@ -1810,6 +2041,57 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         .bt-stepbig.small button{width:42px;height:42px;font-size:20px}
         .bt-stepbig.small output{font-size:22px}
         .bt-form3 input{font:500 15px var(--sans);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:11px 12px;background:#fff;width:100%;min-width:0}
+        .bt-src{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+        .bt .bt-sndrow{width:100%;display:flex;align-items:center;gap:10px;margin-top:10px;border:1.5px solid var(--line);background:#fff;border-radius:18px;padding:11px 14px;cursor:pointer;text-align:left}
+        .bt .bt-sndrow span{width:28px;height:28px;border-radius:50%;background:var(--s);color:var(--t);display:grid;place-items:center;font-size:14px}
+        .bt .bt-sndrow b{flex:1;font-size:14px;font-weight:600;color:var(--t)}
+        .bt .bt-sndrow i{font-style:normal;color:var(--muted)}
+        .bt .bt-sndrow.on{background:var(--s);border-color:var(--c)}
+        .bt-subhead{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+        .bt .bt-subhead button{width:36px;height:36px;border-radius:50%;border:0;background:var(--s);color:var(--t);font-size:17px;cursor:pointer}
+        .bt-subhead strong{font-family:var(--disp);font-size:19px}
+        .bt-hub{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+        .bt .bt-hubtile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:0;background:var(--hs);border-radius:22px;padding:14px;cursor:pointer;min-height:118px}
+        .bt-hubic{width:40px;height:40px;border-radius:50%;background:var(--hc);color:var(--ht);display:grid;place-items:center;margin-bottom:6px}
+        .bt-hubtile strong{font-size:14.5px;color:var(--ht)}
+        .bt-hubtile em{font-style:normal;font-size:11.5px;color:var(--muted);line-height:1.35}
+        .bt-banner{display:flex;align-items:center;gap:10px;background:#FFFAEA;border:1.5px solid #F4DFA0;border-radius:18px;padding:10px 12px;margin:6px 0 8px}
+        .bt-banner.nap{background:#F1F3FD;border-color:#B9C1F0}
+        .bt-bell{flex-shrink:0;width:32px;height:32px;border-radius:50%;background:#F4DFA0;color:#765811;display:grid;place-items:center}
+        .bt-banner.nap .bt-bell{background:#B9C1F0;color:#3B4380}
+        .bt-banner div{flex:1;min-width:0}
+        .bt-banner strong{display:block;font-size:14px}
+        .bt-banner em{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
+        .bt .bt-banner button{flex-shrink:0;border:0;background:#fff;border-radius:999px;font-weight:600;font-size:12px;padding:7px 10px;cursor:pointer;color:var(--muted)}
+        .bt .bt-banner button.ok{background:#3A3346;color:#fff}
+        .bt.night .bt-banner{background:#2A2436;border-color:#3A3249;color:#F1E1D3}
+        .bt.night .bt-banner strong{color:#F1E1D3}
+        .bt.night .bt-banner button{background:#3A3249;color:#F1E1D3}
+        .bt.night .bt-banner button.ok{background:#F2C3A7;color:#3A2418}
+        .bt-switchrow{display:flex;gap:12px;align-items:center;background:var(--s);border-radius:18px;padding:14px;cursor:pointer}
+        .bt-switchrow span{flex:1}
+        .bt-switchrow strong{display:block;font-size:14.5px}
+        .bt-switchrow em{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:2px}
+        .bt-switch{appearance:none;-webkit-appearance:none;flex-shrink:0;width:46px;height:28px;border-radius:999px;background:#E2DCE8;position:relative;cursor:pointer;transition:background .2s;margin:0}
+        .bt-switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);transition:left .2s}
+        .bt-switch:checked{background:var(--t)}
+        .bt-switch:checked::after{left:21px}
+        .bt-remrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--lineSoft)}
+        .bt-remtxt{flex:1;min-width:0;font-size:14.5px}
+        .bt-remtxt.off{color:var(--muted)}
+        .bt-remrow input[type=time],.bt-remadd input{font:600 14px var(--sans);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:7px 8px;background:#fff}
+        .bt-remadd{display:flex;gap:8px}
+        .bt-remadd input:first-child{flex:1;min-width:0;font-weight:500}
+        .bt.full .bt-remrow input,.bt.full .bt-remadd input{font-size:16px}
+        .bt-kids{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+        .bt-kid{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:18px;padding:8px 10px;background:#fff}
+        .bt-kid.on{border-color:var(--c);background:var(--s)}
+        .bt .bt-kidmain{flex:1;display:flex;align-items:center;gap:10px;border:0;background:none;cursor:pointer;text-align:left;padding:0}
+        .bt .bt-kidmain:disabled{cursor:default;opacity:1}
+        .bt-kidmain img,.bt-kidini{width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0}
+        .bt-kidini{display:grid;place-items:center;background:var(--c);color:var(--t);font-family:var(--disp);font-weight:700;font-size:18px}
+        .bt-kidmain strong{display:block;font-size:14.5px}
+        .bt-kidmain em{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
         .bt-nav{display:flex;border-top:1px solid var(--line);background:#FFFDFC;padding:8px 6px 10px}
         .bt .bt-nav button{flex:1;min-width:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 0;cursor:pointer;color:#A69FB0;font-size:10.5px;font-weight:600;white-space:nowrap}
         .bt-navic{display:grid;place-items:center;width:42px;height:30px;border-radius:999px;transition:background .2s}

@@ -22,6 +22,66 @@ const TEETH = ["o", "u"].flatMap((jaw) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i)
   return { id: `${jaw}${i}`, jaw, i, name: `${jaw === "o" ? "Oben" : "Unten"} ${side}: ${type}`, big: type.includes("Backenzahn") };
 }));
 
+// Gebiss-Grafik (Blick von oben): Zahnbreiten je Position, Bogen als Halbellipse, Zähne nach Bogenlänge verteilt
+const GW = 340, GH = 320, GCX = 170;
+const ARCH = { o: { cy: 150, s: -1 }, u: { cy: 182, s: 1 } };
+const ARX = 120, ARY = 104, A0 = 0.07 * Math.PI, A1 = 0.93 * Math.PI;
+const archPt = (jaw, a) => ({ x: GCX - ARX * Math.cos(a), y: ARCH[jaw].cy + ARCH[jaw].s * ARY * Math.sin(a) });
+const WIDTHS = [27, 25, 21, 19, 21, 21, 19, 21, 25, 27]; // Backenzähne breit, Schneidezähne schmal
+const KIND = (i) => (i === 0 || i === 9 || i === 1 || i === 8 ? "molar" : i === 2 || i === 7 ? "canine" : "incisor");
+const GEO = (() => {
+  const n = 600, pts = [], cum = [0];
+  for (let k = 0; k <= n; k++) pts.push(A0 + (A1 - A0) * (k / n));
+  const P = pts.map((a) => archPt("o", a));
+  for (let k = 1; k <= n; k++) cum.push(cum[k - 1] + Math.hypot(P[k].x - P[k - 1].x, P[k].y - P[k - 1].y));
+  const total = cum[n], sum = WIDTHS.reduce((x, y) => x + y, 0), gap = 2.5;
+  const k = (total - gap * 11) / sum;
+  const out = {};
+  ["o", "u"].forEach((jaw) => {
+    let acc = 0;
+    WIDTHS.forEach((w0, i) => {
+      const w = w0 * k, target = (total - (sum * k + gap * 9)) / 2 + acc + w / 2;
+      acc += w + gap;
+      let j = cum.findIndex((c) => c >= target); if (j < 0) j = n;
+      const a = pts[j], pt = archPt(jaw, a);
+      // Zahn entlang der Tangente des Bogens drehen
+      const rot = (Math.atan2(ARCH[jaw].s * ARY * Math.cos(a), ARX * Math.sin(a)) * 180) / Math.PI;
+      const kind = KIND(i);
+      out[`${jaw}${i}`] = { ...pt, rot, w, d: kind === "incisor" ? w * 0.86 : w * 0.96, kind };
+    });
+  });
+  return out;
+})();
+const gumPath = (jaw) => {
+  let d = "";
+  for (let k = 0; k <= 40; k++) { const p = archPt(jaw, A0 + (A1 - A0) * (k / 40)); d += `${k ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`; }
+  return d;
+};
+// Übliche Reihenfolge des Durchbruchs (Richtwerte, jedes Kind ist anders)
+const ORDER = [
+  [["u4", "u5"], "unten die mittleren Schneidezähne", "etwa 6–10 Monate"],
+  [["o4", "o5"], "oben die mittleren Schneidezähne", "etwa 8–12 Monate"],
+  [["o3", "o6"], "oben die seitlichen Schneidezähne", "etwa 9–13 Monate"],
+  [["u3", "u6"], "unten die seitlichen Schneidezähne", "etwa 10–16 Monate"],
+  [["o1", "o8", "u1", "u8"], "die ersten Backenzähne", "etwa 13–19 Monate"],
+  [["o2", "o7", "u2", "u7"], "die Eckzähne", "etwa 16–23 Monate"],
+  [["o0", "o9", "u0", "u9"], "die zweiten Backenzähne", "etwa 23–33 Monate"],
+];
+const SPARKS = [[-26, -20], [24, -22], [30, 10], [-30, 12], [0, 30], [2, -32]];
+
+function Tooth({ g }) {
+  const { w, d, kind } = g;
+  return (
+    <>
+      <rect x={-w / 2} y={-d / 2} width={w} height={d} rx={kind === "molar" ? w * 0.3 : kind === "canine" ? w * 0.46 : d * 0.46} className="enamel" />
+      {kind === "molar" && <path d={`M${-w * 0.26},${-d * 0.02} Q0,${d * 0.14} ${w * 0.26},${-d * 0.02} M0,${-d * 0.28} L0,${d * 0.06}`} className="groove" />}
+      {kind === "canine" && <path d={`M${-w * 0.22},${d * 0.12} L0,${-d * 0.14} L${w * 0.22},${d * 0.12}`} className="groove" />}
+      {kind === "incisor" && <path d={`M${-w * 0.3},0 L${w * 0.3},0`} className="groove" />}
+      <ellipse cx={-w * 0.17} cy={-d * 0.17} rx={w * 0.13} ry={d * 0.1} className="shine" />
+    </>
+  );
+}
+
 function sampleMomente(birthTs, now) {
   const at = (d) => Math.min(birthTs + d * DAY + 15 * 3600000, now - DAY);
   return {
@@ -62,6 +122,9 @@ export default function BabytaktMomente({ kidId, babyName, birthTs, sample, now 
   const [tooth, setTooth] = useState(null);
   const [toothDate, setToothDate] = useState("");
   const [msg, setMsg] = useState("");
+  const [pop, setPop] = useState(null); // { id, k } – gerade gewachsener Zahn (Funkeln)
+  const [leaving, setLeaving] = useState(null); // Zahn, der gerade wieder verschwindet
+  const [intro, setIntro] = useState(false); // Gebiss baut sich beim Öffnen Zahn für Zahn auf
 
   useEffect(() => {
     let v = null;
@@ -74,6 +137,8 @@ export default function BabytaktMomente({ kidId, babyName, birthTs, sample, now 
     try { window.localStorage.setItem(keyFor(kidId), JSON.stringify(data)); }
     catch (e) { setMsg("Der Speicher ist voll – bitte ein paar Fotos entfernen."); }
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (view !== "zaehne") return; setIntro(true); const t = setTimeout(() => setIntro(false), 2200); return () => clearTimeout(t); }, [view, kidId]);
+  useEffect(() => { if (!pop) return; const t = setTimeout(() => setPop(null), 1100); return () => clearTimeout(t); }, [pop]);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(""), 4000); return () => clearTimeout(t); }, [msg]);
 
   if (!data) return <p className="bt-hint">Wird geladen …</p>;
@@ -131,14 +196,31 @@ export default function BabytaktMomente({ kidId, babyName, birthTs, sample, now 
     </div>
   );
 
-  // Zahngrafik: zwei Bögen mit je 10 Zähnen
-  const W = 320, H = 296, cx = 160;
-  const pos = (t) => {
-    const a = Math.PI * (0.08 + 0.84 * (t.i / 9));
-    const x = cx - 118 * Math.cos(a);
-    const y = t.jaw === "o" ? 128 - 84 * Math.sin(a) : 166 + 84 * Math.sin(a);
-    return { x, y };
+  // Zahngrafik: Antippen lässt den Zahn sofort wachsen (Datum heute, danach änderbar)
+  const growTooth = (id) => {
+    const first = Object.keys(data.teeth).length === 0;
+    setData((d) => ({ ...d, teeth: { ...d.teeth, [id]: new Date(`${isoDate(now)}T12:00:00`).getTime() } }));
+    setTooth(id); setToothDate(isoDate(now)); setPop({ id, k: Date.now() });
+    const n = Object.keys(data.teeth).length + 1;
+    setMsg(first ? "Der erste Zahn – herzlichen Glückwunsch!" : n === 20 ? "Alle 20 Milchzähne sind da!" : `Zahn Nummer ${n} ist da.`);
   };
+  const tapTooth = (id) => {
+    if (leaving) return;
+    if (data.teeth[id]) { setTooth(tooth === id ? null : id); setToothDate(isoDate(data.teeth[id])); }
+    else growTooth(id);
+  };
+  const removeTooth = (id) => {
+    setTooth(null); setLeaving(id);
+    setTimeout(() => { setData((d) => { const tt = { ...d.teeth }; delete tt[id]; return { ...d, teeth: tt }; }); setLeaving(null); }, 380);
+  };
+  const setToothDay = (v) => {
+    setToothDate(v);
+    const ts = v ? new Date(`${v}T12:00:00`).getTime() : null;
+    if (ts && ts <= now + DAY && tooth) setData((d) => ({ ...d, teeth: { ...d.teeth, [tooth]: ts } }));
+  };
+  const rank = Object.fromEntries(teethDone.map(([id], i) => [id, i]));
+  const nextGroup = ORDER.find(([ids]) => ids.some((id) => !data.teeth[id]));
+  const nextIds = new Set(nextGroup ? nextGroup[0].filter((id) => !data.teeth[id]) : []);
 
   return (
     <>
@@ -197,31 +279,54 @@ export default function BabytaktMomente({ kidId, babyName, birthTs, sample, now 
 
       {view === "zaehne" && (
         <>
-          <p className="bt-intro">{teethDone.length} von 20 Milchzähnen{teethDone.length ? ` · zuletzt ${dateLong(teethDone[teethDone.length - 1][1])}` : ""}</p>
-          <svg className="bt-teeth" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Zahngrafik">
-            <text x={cx} y={16} textAnchor="middle" className="jaw">Oberkiefer</text>
-            <text x={cx} y={H - 4} textAnchor="middle" className="jaw">Unterkiefer</text>
-            <text x={6} y={151} className="side">rechts</text>
-            <text x={W - 6} y={151} textAnchor="end" className="side">links</text>
-            {TEETH.map((t) => {
-              const p = pos(t), r = t.big ? 14 : 11, on = !!data.teeth[t.id];
-              return (
-                <g key={t.id} onClick={() => { setTooth(t.id); setToothDate(isoDate(data.teeth[t.id] || now)); }} className={"tooth" + (on ? " on" : "") + (tooth === t.id ? " sel" : "")} role="button" aria-label={t.name}>
-                  <rect x={p.x - r} y={p.y - r} width={r * 2} height={r * 2} rx={r * 0.75} />
+          <div className="bt-gebiss">
+            <svg className="bt-teeth" viewBox={`0 0 ${GW} ${GH}`} role="img" aria-label={`Gebiss: ${teethDone.length} von 20 Milchzähnen`}>
+              <defs>
+                <radialGradient id="bt-enamel" cx="38%" cy="32%" r="75%"><stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor="#F1EAF6" /></radialGradient>
+              </defs>
+              {["o", "u"].map((jaw) => (
+                <g key={jaw}>
+                  <path d={gumPath(jaw)} className="gum1" />
+                  <path d={gumPath(jaw)} className="gum2" />
                 </g>
-              );
-            })}
-          </svg>
-          <p className="bt-hint small center">Aus der Sicht des Babys. Tippe auf einen Zahn, wenn er da ist.</p>
-          {tooth && (
+              ))}
+              <text x={GCX} y={104} textAnchor="middle" className="jaw">Oberkiefer</text>
+              <text x={GCX} y={240} textAnchor="middle" className="jaw">Unterkiefer</text>
+              <text x={GCX} y={172} textAnchor="middle" className={"count" + (pop ? " bump" : "")} key={teethDone.length}>{teethDone.length}<tspan className="of" dx="3">/ 20</tspan></text>
+              <text x={6} y={170} className="side">rechts</text>
+              <text x={GW - 6} y={170} textAnchor="end" className="side">links</text>
+              {TEETH.map((t) => {
+                const g = GEO[t.id], on = !!data.teeth[t.id], out = leaving === t.id;
+                const delay = intro && on && !(pop && pop.id === t.id) ? 120 + (rank[t.id] || 0) * 70 : 0;
+                return (
+                  <g key={t.id} transform={`translate(${g.x.toFixed(1)} ${g.y.toFixed(1)}) rotate(${g.rot.toFixed(1)})`} className={"tooth" + (tooth === t.id ? " sel" : "")} onClick={() => tapTooth(t.id)} role="button" aria-label={`${t.name}${on ? " – ist da" : " – antippen, wenn er da ist"}`}>
+                    {!on && <ellipse rx={g.w * 0.36} ry={g.d * 0.32} className={"bud" + (nextIds.has(t.id) ? " next" : "")} />}
+                    {on && <g className={"tw" + (out ? " out" : "")} style={delay ? { animationDelay: `${delay}ms` } : undefined}><Tooth g={g} /></g>}
+                    <circle r={Math.max(g.w, g.d) / 2 + 3} className="hit" />
+                  </g>
+                );
+              })}
+              {pop && GEO[pop.id] && (
+                <g key={pop.k} transform={`translate(${GEO[pop.id].x.toFixed(1)} ${GEO[pop.id].y.toFixed(1)})`} className="sparks">
+                  {SPARKS.map(([dx, dy], k) => (
+                    <path key={k} d="M0,-4.5 L1.2,-1.2 L4.5,0 L1.2,1.2 L0,4.5 L-1.2,1.2 L-4.5,0 L-1.2,-1.2Z" className={"spark s" + (k % 3)} style={{ "--dx": `${dx}px`, "--dy": `${dy}px`, animationDelay: `${120 + k * 40}ms` }} />
+                  ))}
+                </g>
+              )}
+            </svg>
+          </div>
+          <div className="bt-tbar" aria-hidden="true"><span style={{ width: `${(teethDone.length / 20) * 100}%` }} /></div>
+          <p className="bt-hint small center">{teethDone.length === 0 ? "Tippe auf die Stelle, an der der erste Zahn durchgebrochen ist." : teethDone.length === 20 ? "Das Milchgebiss ist komplett." : "Tippe auf eine Stelle, wenn dort ein Zahn durchgebrochen ist. Aus der Sicht des Babys."}</p>
+          {nextGroup && !tooth && (
+            <div className="bt-tnext"><span className="bt-tdot" /><p>Als Nächstes kommen meist <strong>{nextGroup[1]}</strong> ({nextGroup[2]}). Jedes Kind ist anders – die Reihenfolge darf auch abweichen.</p></div>
+          )}
+          {tooth && data.teeth[tooth] && (
             <div className="bt-sheet">
               <strong className="bt-tname">{TEETH.find((t) => t.id === tooth).name}</strong>
-              <div className="bt-form3"><label>Durchgebrochen am<input type="date" value={toothDate} max={isoDate(now)} onChange={(e) => setToothDate(e.target.value)} /></label></div>
+              <div className="bt-form3"><label>Durchgebrochen am<input type="date" value={toothDate} max={isoDate(now)} onChange={(e) => setToothDay(e.target.value)} /></label></div>
               <div className="bt-two bt-gap">
-                {data.teeth[tooth]
-                  ? <button className="bt-act soft" onClick={() => { setData((d) => { const tt = { ...d.teeth }; delete tt[tooth]; return { ...d, teeth: tt }; }); setTooth(null); }}>Entfernen</button>
-                  : <button className="bt-act soft" onClick={() => setTooth(null)}>Abbrechen</button>}
-                <button className="bt-act" disabled={!toothDate} onClick={() => { setData((d) => ({ ...d, teeth: { ...d.teeth, [tooth]: new Date(`${toothDate}T12:00:00`).getTime() } })); setTooth(null); setMsg(Object.keys(data.teeth).length === 0 ? "Der erste Zahn – herzlichen Glückwunsch!" : "Zahn gespeichert."); }}>Speichern</button>
+                <button className="bt-act soft" onClick={() => removeTooth(tooth)}>Zahn entfernen</button>
+                <button className="bt-act" onClick={() => setTooth(null)}>Fertig</button>
               </div>
             </div>
           )}
@@ -254,13 +359,41 @@ export default function BabytaktMomente({ kidId, babyName, birthTs, sample, now 
         .bt-mphoto img,.bt-mphoto>span{width:72px;height:72px;border-radius:14px;object-fit:cover;flex-shrink:0}
         .bt-mphoto>span{display:grid;place-items:center;background:#fff;border:1.5px dashed var(--c);font-size:11.5px;color:var(--muted);text-align:center}
         .bt-mphoto .bt-textbtn{margin:6px 0 0;padding:2px 0;font-size:12.5px}
-        .bt-teeth{width:100%;height:auto;display:block;margin-top:4px}
+        .bt-gebiss{margin-top:10px;background:linear-gradient(180deg,#FFF7FA,#FDF1F6);border:1.5px solid #F6DCE6;border-radius:26px;padding:6px 4px 2px}
+        .bt-teeth{width:100%;height:auto;display:block;-webkit-tap-highlight-color:transparent;user-select:none}
+        .bt-teeth .gum1{fill:none;stroke:#F5BFCE;stroke-width:42;stroke-linecap:round;stroke-linejoin:round}
+        .bt-teeth .gum2{fill:none;stroke:#FAD4DF;stroke-width:31;stroke-linecap:round;stroke-linejoin:round}
         .bt-teeth .tooth{cursor:pointer}
-        .bt-teeth .tooth rect{fill:#fff;stroke:#D8CFE3;stroke-width:2}
-        .bt-teeth .tooth.on rect{fill:var(--c);stroke:var(--t)}
-        .bt-teeth .tooth.sel rect{stroke:var(--t);stroke-width:3}
+        .bt-teeth .hit{fill:transparent}
+        .bt-teeth .bud{fill:#F2A9BD;opacity:.55;transition:opacity .2s}
+        .bt-teeth .bud.next{fill:#EE97B0;opacity:.9;transform-box:fill-box;transform-origin:center;animation:btBud 1.8s ease-in-out infinite}
+        .bt-teeth .tooth:active .bud{opacity:1}
+        .bt-teeth .tw{transform-box:fill-box;transform-origin:center;animation:btGrow .75s cubic-bezier(.3,1.5,.5,1) both}
+        .bt-teeth .tw.out{animation:btShrink .38s ease-in both}
+        .bt-teeth .enamel{fill:url(#bt-enamel);stroke:#DCCBE6;stroke-width:1.3}
+        .bt-teeth .groove{fill:none;stroke:#E4D6EA;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+        .bt-teeth .shine{fill:#fff;opacity:.95}
+        .bt-teeth .tooth.sel .enamel{stroke:var(--t);stroke-width:1.8}
+        .bt-teeth .tooth.sel .bud{opacity:1}
+        .bt-teeth .spark{transform-box:fill-box;transform-origin:center;opacity:0;animation:btSpark .8s ease-out forwards}
+        .bt-teeth .spark.s0{fill:#F6C453}.bt-teeth .spark.s1{fill:#EE97B0}.bt-teeth .spark.s2{fill:#B9A6F0}
         .bt-teeth text{font:11px var(--sans);fill:var(--muted)}
-        .bt-teeth text.jaw{font-weight:700;fill:var(--t)}
+        .bt-teeth text.jaw{font-weight:700;fill:var(--t);font-size:11.5px;letter-spacing:.02em}
+        .bt-teeth text.count{font:700 30px var(--serif, var(--sans));fill:var(--ink)}
+        .bt-teeth text.count.bump{transform-box:fill-box;transform-origin:center;animation:btCount .5s ease-out}
+        .bt-teeth text.count .of{font:600 13px var(--sans);fill:var(--muted)}
+        .bt-tbar{height:8px;border-radius:99px;background:#F6E6EE;margin:12px 6px 0;overflow:hidden}
+        .bt-tbar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#F5BFCE,var(--c));transition:width .6s cubic-bezier(.3,1.3,.5,1)}
+        .bt-tnext{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:11px 12px;margin-top:10px}
+        .bt-tnext p{font-size:13px;line-height:1.45;color:var(--muted)}
+        .bt-tnext strong{color:var(--ink)}
+        .bt-tdot{flex-shrink:0;width:12px;height:12px;border-radius:50%;background:#EE97B0;margin-top:3px;animation:btBud 1.8s ease-in-out infinite}
+        @keyframes btGrow{0%{transform:scale(0) rotate(-12deg);opacity:0}45%{opacity:1}70%{transform:scale(1.18) rotate(4deg)}85%{transform:scale(.95) rotate(-1deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+        @keyframes btShrink{0%{transform:scale(1);opacity:1}100%{transform:scale(0);opacity:0}}
+        @keyframes btBud{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+        @keyframes btSpark{0%{opacity:0;transform:translate(0,0) scale(.3)}30%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(90deg)}}
+        @keyframes btCount{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+        @media (prefers-reduced-motion:reduce){.bt-teeth .tw,.bt-teeth .bud.next,.bt-teeth .spark,.bt-teeth text.count.bump,.bt-tdot{animation:none!important;opacity:1}.bt-teeth .spark{display:none}}
         .bt-tname{display:block;font-size:14.5px;margin-bottom:8px}
         .bt.full .bt-mform input,.bt.full .bt-mform textarea{font-size:16px}
       `}</style>

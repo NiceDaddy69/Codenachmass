@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from "react";
 // Abgespielt über ein <audio>-Element, damit sie möglichst auch bei gesperrtem Bildschirm weiterlaufen.
 export const SOUNDS = [
   ["rauschen", "Rauschen", "weich wie Regen"],
-  ["foen", "Föhn", "gleichmäßig, mit Brummen"],
   ["meer", "Meer", "Wellen zum Mitatmen"],
   ["herzschlag", "Herzschlag", "ruhig, wie im Bauch"],
-  ["schhh", "Schhh", "rhythmisches Pusten"],
+  ["schnurren", "Schnurren", "tief und ruhig, wie eine Katze"],
+  ["sommernacht", "Sommernacht", "leise Grillen am Abend"],
   ["spieluhr", "Spieluhr", "„Funkel, funkel, kleiner Stern“"],
 ];
 const TIMERS = [[15, "15 Min"], [30, "30 Min"], [60, "60 Min"], [0, "Ohne Ende"]];
@@ -23,7 +23,7 @@ export function useBabySounds() {
   const [left, setLeft] = useState(null);
 
   useEffect(() => {
-    try { const v = JSON.parse(window.localStorage.getItem("babytakt-sound") || "{}"); if (v.id) setId(v.id); if (typeof v.timer === "number") setTimer(v.timer); } catch (e) { /* egal */ }
+    try { const v = JSON.parse(window.localStorage.getItem("babytakt-sound") || "{}"); if (v.id && SOUNDS.some((x) => x[0] === v.id)) setId(v.id); if (typeof v.timer === "number") setTimer(v.timer); } catch (e) { /* egal */ }
     return () => { if (audio.current) audio.current.pause(); };
   }, []);
   useEffect(() => { try { window.localStorage.setItem("babytakt-sound", JSON.stringify({ id, timer })); } catch (e) { /* egal */ } }, [id, timer]);

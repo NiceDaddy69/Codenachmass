@@ -4,6 +4,7 @@ import BabytaktLogo from "./BabytaktLogo";
 import { useBabySounds, SoundPanel, soundStatus } from "./BabytaktSounds";
 import BabytaktWehen from "./BabytaktWehen";
 import BabytaktMomente from "./BabytaktMomente";
+import { useFx, FxLayer } from "./BabytaktFx";
 
 /* Muster-Produkt „Babytakt“: Schlaf- und Ess-Tracker mit passenden Tipps, Soforthilfe und Bericht
    für Eltern im ersten Jahr. Läuft komplett im Browser: Einträge werden nur auf diesem Gerät gespeichert
@@ -381,6 +382,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [kidConfirm, setKidConfirm] = useState(null);
   const [reminders, setReminders] = useState([]);
   const [napHint, setNapHint] = useState(true);
+  const [fxList, boom] = useFx(); // kleine Animationen beim Antippen
   const [remDone, setRemDone] = useState({}); // Erinnerung → Tag, an dem sie erledigt wurde
   const [snooze, setSnooze] = useState({});
   const [napSeen, setNapSeen] = useState(null);
@@ -853,7 +855,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
           <span className="bt-bell"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{TILE_ICONS.remind}</svg></span>
           <div><strong>{r.text}</strong><em>Erinnerung · {r.time} Uhr</em></div>
           <button onClick={() => setSnooze((x) => ({ ...x, [r.id]: Date.now() + 15 * MIN }))}>15 Min</button>
-          <button className="ok" onClick={() => setRemDone((x) => ({ ...x, [r.id]: todayIso }))}>Erledigt</button>
+          <button className="ok" onClick={(e) => { boom("check", e); setRemDone((x) => ({ ...x, [r.id]: todayIso })); }}>Erledigt</button>
         </div>
       ))}
       {napDue && (
@@ -913,11 +915,12 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const sinceFeed = lastFeed ? now - lastFeed.t - lastFeed.d : null;
 
   const SleepButton = ({ big }) => (sleepStart
-    ? <button className={"bt-act" + (big ? " big" : "")} onClick={stopSleep}>{ICON_SUN} Aufgewacht</button>
-    : <button className={"bt-act" + (big ? " big" : "")} onClick={() => setSleepStart(Date.now())}>{ICON_MOON} Eingeschlafen</button>);
+    ? <button className={"bt-act" + (big ? " big" : "")} onClick={(e) => { boom("wake", e); stopSleep(); }}>{ICON_SUN} Aufgewacht</button>
+    : <button className={"bt-act" + (big ? " big" : "")} onClick={(e) => { boom("sleep", e); setSleepStart(Date.now()); }}>{ICON_MOON} Eingeschlafen</button>);
 
   return (
     <div className={"bt" + (fullscreen ? " full" : "") + (nightOn ? " night" : "")} style={{ "--c": T.c, "--s": T.s, "--t": T.t }}>
+      <FxLayer list={fxList} />
       {splash !== "off" && (
         <div className={"bt-splash" + (splash === "out" ? " out" : "")} onClick={() => setSplash("out")} role="presentation">
           <div className="bt-splash-in">
@@ -941,7 +944,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
             {Banners}
             <div className="bt-ncard">
               <span className="bt-nlbl">{runLong ? "Schlaf-Timer läuft seit über 16 Std" : sleepStart ? `${babyName} schläft seit ${clock(sleepStart)}` : lastEnd && !noSleepLong ? `${babyName} ist wach seit ${clock(lastEnd)}` : "Schlaf"}</span>
-              <strong className="bt-nbig">{runLong ? "–" : sleepStart ? stopwatch(now - sleepStart) : lastEnd && !noSleepLong ? hm(now - lastEnd) : "–"}</strong>
+              {sleepStart && !runLong && <span className="bt-zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>}
+              <strong className="bt-nbig bt-swap" key={sleepStart ? "s" : "w"}>{runLong ? "–" : sleepStart ? stopwatch(now - sleepStart) : lastEnd && !noSleepLong ? hm(now - lastEnd) : "–"}</strong>
               <SleepButton big />
             </div>
 
@@ -952,7 +956,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                   <strong className="bt-nbig">{stopwatch(now - feedRun.start)}</strong>
                   <div className="bt-two">
                     <button className="bt-act soft big" onClick={() => startStill(feedRun.k === "L" ? "R" : "L")}>Seite wechseln</button>
-                    <button className="bt-act big" onClick={stopStill}>Fertig</button>
+                    <button className="bt-act big" onClick={(e) => { boom("heart", e); stopStill(); }}>Fertig</button>
                   </div>
                 </>
               ) : (
@@ -976,7 +980,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                       </div>
                       <div className="bt-two">
                         <button className="bt-act soft big" onClick={() => setNightBottle(false)}>Abbrechen</button>
-                        <button className="bt-act big" onClick={() => { saveBottle(); setNightBottle(false); }}>{ml} ml speichern</button>
+                        <button className="bt-act big" onClick={(e) => { boom("bottle", e); saveBottle(); setNightBottle(false); }}>{ml} ml speichern</button>
                       </div>
                     </div>
                   )}
@@ -992,9 +996,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
             <div className="bt-ncard">
               <span className="bt-nlbl">Windel</span>
               <div className="bt-three">
-                <button className="bt-act soft big" onClick={() => saveDiaper("nass")}>Pipi</button>
-                <button className="bt-act soft big" onClick={() => saveDiaper("voll")}>Stuhl</button>
-                <button className="bt-act soft big" onClick={() => saveDiaper("beides")}>Beides</button>
+                <button className="bt-act soft big" onClick={(e) => { boom("diaper", e); saveDiaper("nass"); }}>Pipi</button>
+                <button className="bt-act soft big" onClick={(e) => { boom("diaper", e); saveDiaper("voll"); }}>Stuhl</button>
+                <button className="bt-act soft big" onClick={(e) => { boom("diaper", e); saveDiaper("beides"); }}>Beides</button>
               </div>
             </div>
 
@@ -1088,7 +1092,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                     <input value={newRem.text} maxLength={50} placeholder="z. B. Vitamin D geben" onChange={(e) => setNewRem((x) => ({ ...x, text: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") addReminder(); }} aria-label="Neue Erinnerung" />
                     <input type="time" value={newRem.time} onChange={(e) => setNewRem((x) => ({ ...x, time: e.target.value }))} aria-label="Uhrzeit" />
                   </div>
-                  <button className="bt-act bt-gap" disabled={!newRem.text.trim()} onClick={addReminder}>Erinnerung hinzufügen</button>
+                  <button className="bt-act bt-gap" disabled={!newRem.text.trim()} onClick={(e) => { boom("star", e); addReminder(); }}>Erinnerung hinzufügen</button>
                 </div>
                 {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
                 <p className="bt-hint small">Erinnerungen erscheinen oben in der App, solange Babytakt geöffnet ist. Mitteilungen auch bei geschlossener App kommen im fertigen Produkt zusammen mit den Konten.</p>
@@ -1109,11 +1113,12 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 </div>
                 <div className="bt-card">
                   <span className="bt-lbl">{runLong ? "Schlaf-Timer läuft seit über 16 Std" : sleepStart ? `Schläft seit ${clock(sleepStart)}` : lastEnd && !noSleepLong ? `Wach seit ${clock(lastEnd)}` : "Bereit"}</span>
-                  <strong className="bt-big">{runLong ? "–" : sleepStart ? stopwatch(now - sleepStart) : lastEnd && !noSleepLong ? hm(now - lastEnd) : "–"}</strong>
+                  {sleepStart && !runLong && <span className="bt-zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>}
+                  <strong className="bt-big bt-swap" key={sleepStart ? "s" : "w"}>{runLong ? "–" : sleepStart ? stopwatch(now - sleepStart) : lastEnd && !noSleepLong ? hm(now - lastEnd) : "–"}</strong>
                   <SleepButton />
                 </div>
                 <button className={"bt-sndrow" + (snd.playing ? " on" : "")} onClick={() => go("sounds")}>
-                  <span>♪</span><b>{snd.playing ? soundStatus(snd) : "Einschlafgeräusche"}</b><i>→</i>
+                  <span>{snd.playing ? <em className="bt-eq" aria-hidden="true"><i /><i /><i /></em> : "♪"}</span><b>{snd.playing ? soundStatus(snd) : "Einschlafgeräusche"}</b><i>→</i>
                 </button>
 
                 <div className={"bt-info " + hint.c}>
@@ -1192,11 +1197,11 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 <div className="bt-card">
                   {feedRun ? (
                     <>
-                      <span className="bt-lbl">{feedRun.k === "L" ? "Stillt links" : "Stillt rechts"} seit {clock(feedRun.start)}</span>
+                      <span className="bt-lbl"><span className="bt-beat" aria-hidden="true">♥</span>{feedRun.k === "L" ? "Stillt links" : "Stillt rechts"} seit {clock(feedRun.start)}</span>
                       <strong className="bt-big">{stopwatch(now - feedRun.start)}</strong>
                       <div className="bt-two">
                         <button className="bt-act soft" onClick={() => startStill(feedRun.k === "L" ? "R" : "L")}>Seite wechseln</button>
-                        <button className="bt-act" onClick={stopStill}>Fertig</button>
+                        <button className="bt-act" onClick={(e) => { boom("heart", e); stopStill(); }}>Fertig</button>
                       </div>
                     </>
                   ) : (
@@ -1237,7 +1242,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                     <div className="bt-presets">
                       {[30, 60, 90, 120, 150, 180].map((v) => <button key={v} className={ml === v ? "on" : ""} onClick={() => setMl(v)}>{v}</button>)}
                     </div>
-                    <button className="bt-act" onClick={() => { saveBottle(); setMode(null); }}>{ml} ml speichern</button>
+                    <button className="bt-act" onClick={(e) => { boom("bottle", e); saveBottle(); setMode(null); }}>{ml} ml speichern</button>
                   </div>
                 )}
                 {!feedRun && mode === "brei" && (
@@ -1252,7 +1257,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                         <div className="bt-presets">
                           {[30, 50, 80, 120].map((v) => <button key={v} className={gram === v ? "on" : ""} onClick={() => setGram(v)}>{v} g</button>)}
                         </div>
-                        <button className="bt-act" onClick={() => { saveFood(); setMode(null); }}>{FOODS[food]} speichern</button>
+                        <button className="bt-act" onClick={(e) => { boom("food", e); saveFood(); setMode(null); }}>{FOODS[food]} speichern</button>
                       </>
                     )}
                   </div>
@@ -1260,9 +1265,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 {!feedRun && mode === "windel" && (
                   <div className="bt-sheet">
                     <div className="bt-three">
-                      <button className="bt-act soft" onClick={() => { saveDiaper("nass"); setMode(null); }}>Pipi</button>
-                      <button className="bt-act soft" onClick={() => { saveDiaper("voll"); setMode(null); }}>Stuhl</button>
-                      <button className="bt-act soft" onClick={() => { saveDiaper("beides"); setMode(null); }}>Beides</button>
+                      <button className="bt-act soft" onClick={(e) => { boom("diaper", e); saveDiaper("nass"); setMode(null); }}>Pipi</button>
+                      <button className="bt-act soft" onClick={(e) => { boom("diaper", e); saveDiaper("voll"); setMode(null); }}>Stuhl</button>
+                      <button className="bt-act soft" onClick={(e) => { boom("diaper", e); saveDiaper("beides"); setMode(null); }}>Beides</button>
                     </div>
                     <p className="bt-hint small">Heute: {wetToday}× Pipi, {fullToday}× Stuhl. Ab etwa dem 5. Lebenstag sind 5–6 Pipi-Windeln am Tag ein gutes Zeichen, dass dein Baby genug trinkt.</p>
                   </div>
@@ -1340,7 +1345,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
 
                     <div className="bt-two bt-gap">
                       <button className="bt-act soft" onClick={() => setBlickView("verlauf")}>Verlauf ansehen</button>
-                      <button className="bt-act" onClick={() => { setLastSeen(Date.now()); setBlickRange("seit"); setSaved("Alles klar – ab jetzt zeigt „Seit zuletzt“ nur noch Neues."); }}>Bin auf dem Stand</button>
+                      <button className="bt-act" onClick={(e) => { boom("check", e); setLastSeen(Date.now()); setBlickRange("seit"); setSaved("Alles klar – ab jetzt zeigt „Seit zuletzt“ nur noch Neues."); }}>Bin auf dem Stand</button>
                     </div>
                     {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
                     <button className="bt-textbtn" onClick={copySummary}>{copiedSum ? "✓ Kopiert" : "Als Text kopieren – z. B. für die Hebamme"}</button>
@@ -1526,7 +1531,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                         {gErr && (gInKg || gInCm) && <p className="bt-hint small">{gErr}</p>}
                         <div className="bt-two bt-gap">
                           <button className="bt-act soft" onClick={() => setGAdd(false)}>Abbrechen</button>
-                          <button className="bt-act" disabled={!!gErr} onClick={saveGrowth}>Speichern</button>
+                          <button className="bt-act" disabled={!!gErr} onClick={(e) => { boom("star", e); saveGrowth(); }}>Speichern</button>
                         </div>
                       </div>
                     )}
@@ -1591,7 +1596,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                       </div>
                       {items.map((x) => (
                         <div className="bt-todo" key={x.id}>
-                          <button className="bt-check" onClick={() => toggleTodo(x.id)} aria-label={`${x.text} erledigen`} />
+                          <button className="bt-check" onClick={(e) => { boom("check", e); toggleTodo(x.id); }} aria-label={`${x.text} erledigen`} />
                           <span className="bt-tdtxt"><span className="bt-tdt">{x.text}</span>{x.daily && <em>täglich</em>}</span>
                           {todoEdit
                             ? <><button className={`bt-whobtn ${x.who}`} onClick={() => cycleWho(x.id)} title="Zuständig ändern">{WHO[x.who]}</button>
@@ -2133,6 +2138,53 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         @keyframes bt-ring{0%{opacity:0;transform:scale(1)}20%{opacity:.9}100%{opacity:0;transform:scale(1.9)}}
         @keyframes bt-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
         @media (prefers-reduced-motion:reduce){.bt-splash,.bt-splash *{animation:none!important}}
+
+        /* ---------- Bewegung: Antippen, Einblenden, kleine Lebenszeichen ---------- */
+        .bt button{transition:transform .16s cubic-bezier(.3,.7,.4,1.5)}
+        .bt button:active:not(:disabled){transform:scale(.95)}
+        .bt-body>*,.bt-nbody>*{animation:btIn .34s ease-out both}
+        .bt-body>*:nth-child(2),.bt-nbody>*:nth-child(2){animation-delay:.03s}
+        .bt-body>*:nth-child(3),.bt-nbody>*:nth-child(3){animation-delay:.06s}
+        .bt-body>*:nth-child(4),.bt-nbody>*:nth-child(4){animation-delay:.09s}
+        .bt-body>*:nth-child(5),.bt-nbody>*:nth-child(5){animation-delay:.12s}
+        .bt-body>*:nth-child(n+6),.bt-nbody>*:nth-child(n+6){animation-delay:.15s}
+        .bt-body>.bt-fx{animation:none!important}
+        .bt-hubtile{animation:btIn .4s ease-out both}
+        .bt-hubtile:nth-child(2){animation-delay:.04s}.bt-hubtile:nth-child(3){animation-delay:.08s}.bt-hubtile:nth-child(4){animation-delay:.12s}
+        .bt-hubtile:nth-child(5){animation-delay:.16s}.bt-hubtile:nth-child(6){animation-delay:.2s}.bt-hubtile:nth-child(7){animation-delay:.24s}
+        .bt-sheet{animation:btSheet .3s cubic-bezier(.3,1.2,.5,1) both;transform-origin:top center}
+        .bt-saved{animation:btToast .45s cubic-bezier(.3,1.5,.5,1) both}
+        .bt-banner{animation:btDrop .5s cubic-bezier(.3,1.4,.5,1) both}
+        .bt-banner .bt-bell svg{animation:btBell 1.1s .35s ease-in-out both;transform-origin:50% 10%}
+        .bt-nav button.on .bt-navic svg{animation:btNav .45s cubic-bezier(.3,1.6,.5,1)}
+        .bt .bt-check.on{animation:btCheck .4s cubic-bezier(.3,1.6,.5,1)}
+        .bt-swap{animation:btSwap .5s cubic-bezier(.3,1.5,.5,1)}
+        .bt-wb>div{transform-origin:bottom;animation:btBar .7s cubic-bezier(.3,1.2,.5,1) both}
+        .bt-wk:nth-child(2) .bt-wb>div{animation-delay:.05s}.bt-wk:nth-child(3) .bt-wb>div{animation-delay:.1s}.bt-wk:nth-child(4) .bt-wb>div{animation-delay:.15s}
+        .bt-wk:nth-child(5) .bt-wb>div{animation-delay:.2s}.bt-wk:nth-child(6) .bt-wb>div{animation-delay:.25s}.bt-wk:nth-child(7) .bt-wb>div{animation-delay:.3s}
+        .bt-card,.bt-ncard{position:relative}
+        .bt-zzz{position:absolute;top:12px;right:16px;width:44px;height:44px;pointer-events:none}
+        .bt-zzz i{position:absolute;bottom:0;left:4px;font:800 13px var(--disp,var(--sans));font-style:normal;color:var(--t);opacity:0;animation:btZzz 3.6s ease-in-out infinite}
+        .bt-zzz i:nth-child(2){animation-delay:1.2s;font-size:16px}
+        .bt-zzz i:nth-child(3){animation-delay:2.4s;font-size:19px}
+        .bt.night .bt-zzz i{color:#9AA3E6}
+        .bt-beat{display:inline-block;color:#EE97B0;margin-right:6px;animation:btHeart 1.2s ease-in-out infinite}
+        .bt-eq{display:flex;gap:2px;align-items:flex-end;height:13px}
+        .bt-eq i{display:block;width:3px;height:100%;border-radius:2px;background:currentColor;transform-origin:bottom;animation:btEq 1s ease-in-out infinite}
+        .bt-eq i:nth-child(2){animation-delay:-.35s}.bt-eq i:nth-child(3){animation-delay:-.7s}
+        @keyframes btIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+        @keyframes btSheet{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+        @keyframes btToast{0%{opacity:0;transform:translateY(8px) scale(.94)}100%{opacity:1;transform:none}}
+        @keyframes btDrop{0%{opacity:0;transform:translateY(-14px) scale(.96)}100%{opacity:1;transform:none}}
+        @keyframes btBell{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}}
+        @keyframes btNav{0%{transform:scale(.7)}60%{transform:scale(1.18) translateY(-2px)}100%{transform:none}}
+        @keyframes btCheck{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:none}}
+        @keyframes btSwap{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
+        @keyframes btBar{from{transform:scaleY(0)}to{transform:none}}
+        @keyframes btZzz{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:.9}100%{opacity:0;transform:translate(18px,-34px) scale(1.1) rotate(-8deg)}}
+        @keyframes btHeart{0%,100%{transform:scale(1)}20%{transform:scale(1.25)}40%{transform:scale(1)}60%{transform:scale(1.15)}}
+        @keyframes btEq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+        @media (prefers-reduced-motion:reduce){.bt *,.bt *::after{animation:none!important;transition:none!important}.bt-zzz{display:none}}
 
         /* Eigenständige App-Ansicht (/babytakt): füllt den Bildschirm wie eine echte App */
         .bt.full{max-width:none;height:100vh;height:100dvh;border:0;border-radius:0;box-shadow:none}

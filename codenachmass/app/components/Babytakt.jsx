@@ -1108,12 +1108,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                   <div><strong>{greet}</strong><span>{greetSub}</span></div>
                   <button className={"bt-hellopic" + (sleepStart && !runLong ? " asleep" : "")} onClick={() => go("baby")} aria-label={photo ? `Foto von ${babyName} ändern` : `Foto von ${babyName} hinzufügen`}>
                     {photo ? <Avatar size={96} /> : <span className="bt-addpic">+ Foto</span>}
-                    {sleepStart && !runLong && (
-                      <>
-                        <span className="bt-zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>
-                        <span className="bt-pmoon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor" /></svg></span>
-                      </>
-                    )}
+                    {sleepStart && !runLong && <span className="bt-zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>}
                   </button>
                 </div>
                 <div className="bt-card">
@@ -2151,11 +2146,10 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         .bt-zzz i{position:absolute;bottom:0;left:2px;font:800 15px var(--disp,var(--sans));font-style:normal;line-height:1;color:#4C54B6;opacity:0;text-shadow:0 0 3px #fff,0 0 6px #fff,0 2px 6px rgba(40,40,90,.3);animation:btZzz 3.6s ease-in-out infinite}
         .bt-zzz i:nth-child(2){animation-delay:1.2s;font-size:19px}
         .bt-zzz i:nth-child(3){animation-delay:2.4s;font-size:24px}
-        .bt-pmoon{position:absolute;left:0;bottom:2px;width:28px;height:28px;border-radius:50%;background:#fff;color:#F5C24F;display:grid;place-items:center;box-shadow:0 2px 8px rgba(58,51,70,.15);animation:btSwap .5s cubic-bezier(.3,1.5,.5,1) both}
         @keyframes btSwap{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
         @keyframes btZzz{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(14px,-38px) scale(1.1) rotate(-8deg)}}
         @keyframes btBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
-        @media (prefers-reduced-motion:reduce){.bt-swap,.bt-hellopic.asleep .bt-ava,.bt-hellopic.asleep .bt-addpic,.bt-pmoon{animation:none!important}.bt-zzz{display:none}}
+        @media (prefers-reduced-motion:reduce){.bt-swap,.bt-hellopic.asleep .bt-ava,.bt-hellopic.asleep .bt-addpic{animation:none!important}.bt-zzz{display:none}}
 
         /* Eigenständige App-Ansicht (/babytakt): füllt den Bildschirm wie eine echte App */
         .bt.full{max-width:none;height:100vh;height:100dvh;border:0;border-radius:0;box-shadow:none}

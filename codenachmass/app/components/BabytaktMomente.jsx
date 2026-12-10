@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useFx, FxLayer } from "./BabytaktFx";
 
 // Momente: Meilensteine, Tagebuch und Zahngrafik – je Kind gespeichert, nur auf dem Gerät.
 const DAY = 86400000;
@@ -123,7 +122,6 @@ export default function BabytaktMomente({ kidId, babyName, birthTs, sample, now 
   const [tooth, setTooth] = useState(null);
   const [toothDate, setToothDate] = useState("");
   const [msg, setMsg] = useState("");
-  const [fxList, boom] = useFx();
   const [pop, setPop] = useState(null); // { id, k } – gerade gewachsener Zahn (Funkeln)
   const [leaving, setLeaving] = useState(null); // Zahn, der gerade wieder verschwindet
   const [intro, setIntro] = useState(false); // Gebiss baut sich beim Öffnen Zahn für Zahn auf
@@ -192,7 +190,7 @@ export default function BabytaktMomente({ kidId, babyName, birthTs, sample, now 
       {formErr && <p className="bt-hint small">{formErr}</p>}
       <div className="bt-two bt-gap">
         <button className="bt-act soft" onClick={() => setForm(null)}>Abbrechen</button>
-        <button className="bt-act" disabled={!!formErr} onClick={(e) => { if (!formErr && !form.id) boom(form.kind === "m" ? "star" : "heart", e); saveForm(); }}>Speichern</button>
+        <button className="bt-act" disabled={!!formErr} onClick={saveForm}>Speichern</button>
       </div>
       {form.id && <button className="bt-textbtn" onClick={removeItem}>Eintrag löschen</button>}
     </div>
@@ -226,7 +224,6 @@ export default function BabytaktMomente({ kidId, babyName, birthTs, sample, now 
 
   return (
     <>
-      <FxLayer list={fxList} />
       <div className="bt-seg bt-segtop" role="tablist">
         {[["meilensteine", "Meilensteine"], ["tagebuch", "Tagebuch"], ["zaehne", "Zähne"]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={view === k} className={view === k ? "on" : ""} onClick={() => { setView(k); setForm(null); }}>{l}</button>

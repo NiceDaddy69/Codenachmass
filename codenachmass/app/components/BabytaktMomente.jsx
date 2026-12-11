@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { momenteStore } from "./babytaktCloud";
 
 // Momente: Meilensteine, Tagebuch und Zahngrafik – je Kind gespeichert, nur auf dem Gerät.
 const DAY = 86400000;
@@ -7,7 +8,6 @@ const pad = (n) => String(n).padStart(2, "0");
 const isoDate = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const dateLong = (ts) => new Date(ts).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
 const uid = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const keyFor = (kidId) => `babytakt-momente-${kidId}`;
 
 export const MILESTONES = [
   "Erstes Lächeln", "Hebt das Köpfchen", "Erstes Lachen", "Greift nach Spielzeug", "Dreht sich auf den Bauch",
@@ -86,16 +86,16 @@ function sampleMomente(birthTs, now) {
   const at = (d) => Math.min(birthTs + d * DAY + 15 * 3600000, now - DAY);
   return {
     miles: [
-      { id: uid(), t: at(42), title: "Erstes Lächeln", note: "Beim Wickeln – einfach so. Wir sind dahingeschmolzen." },
-      { id: uid(), t: at(62), title: "Hebt das Köpfchen", note: "" },
-      { id: uid(), t: at(105), title: "Erstes Lachen", note: "Papa hat Grimassen geschnitten." },
-      { id: uid(), t: at(124), title: "Greift nach Spielzeug", note: "Die Rassel lässt sie nicht mehr los." },
-      { id: uid(), t: at(152), title: "Dreht sich auf den Bauch", note: "" },
-      { id: uid(), t: at(157), title: "Erster Brei", note: "Karotte. Die Hälfte landete auf dem Lätzchen." },
+      { id: uid(), ex: 1, t: at(42), title: "Erstes Lächeln", note: "Beim Wickeln – einfach so. Wir sind dahingeschmolzen." },
+      { id: uid(), ex: 1, t: at(62), title: "Hebt das Köpfchen", note: "" },
+      { id: uid(), ex: 1, t: at(105), title: "Erstes Lachen", note: "Papa hat Grimassen geschnitten." },
+      { id: uid(), ex: 1, t: at(124), title: "Greift nach Spielzeug", note: "Die Rassel lässt sie nicht mehr los." },
+      { id: uid(), ex: 1, t: at(152), title: "Dreht sich auf den Bauch", note: "" },
+      { id: uid(), ex: 1, t: at(157), title: "Erster Brei", note: "Karotte. Die Hälfte landete auf dem Lätzchen." },
     ],
     diary: [
-      { id: uid(), t: now - 2 * DAY, text: "Heute zum ersten Mal im Kinderwagen ohne Liegeschale gesessen und alles neugierig angeschaut." },
-      { id: uid(), t: now - 9 * DAY, text: "Babyschwimmen: erst skeptisch, dann ganz entspannt auf Papas Arm." },
+      { id: uid(), ex: 1, t: now - 2 * DAY, text: "Heute zum ersten Mal im Kinderwagen ohne Liegeschale gesessen und alles neugierig angeschaut." },
+      { id: uid(), ex: 1, t: now - 9 * DAY, text: "Babyschwimmen: erst skeptisch, dann ganz entspannt auf Papas Arm." },
     ],
     teeth: {},
   };
@@ -127,15 +127,15 @@ export default function BabytaktMomente({ kidId, babyName, birthTs, sample, now 
   const [intro, setIntro] = useState(false); // Gebiss baut sich beim Öffnen Zahn für Zahn auf
 
   useEffect(() => {
-    let v = null;
-    try { v = JSON.parse(window.localStorage.getItem(keyFor(kidId)) || "null"); } catch (e) { v = null; }
+    const v = momenteStore.get(kidId);
     setData(v && v.miles ? v : sample ? sampleMomente(birthTs, now) : { miles: [], diary: [], teeth: {} });
     setForm(null); setTooth(null);
+    // Änderungen vom anderen Handy (über den Abgleich) sofort anzeigen
+    return momenteStore.subscribe((kid, d, from) => { if (kid === kidId && from === "cloud") setData(d && d.miles ? d : { miles: [], diary: [], teeth: {} }); });
   }, [kidId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!data) return;
-    try { window.localStorage.setItem(keyFor(kidId), JSON.stringify(data)); }
-    catch (e) { setMsg("Der Speicher ist voll – bitte ein paar Fotos entfernen."); }
+    if (!momenteStore.set(kidId, data, "ui")) setMsg("Der Speicher ist voll – bitte ein paar Fotos entfernen.");
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (view !== "zaehne") return; setIntro(true); const t = setTimeout(() => setIntro(false), 2200); return () => clearTimeout(t); }, [view, kidId]);
   useEffect(() => { if (!pop) return; const t = setTimeout(() => setPop(null), 1100); return () => clearTimeout(t); }, [pop]);

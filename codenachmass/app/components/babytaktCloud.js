@@ -1,0 +1,318 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+// Konten & gemeinsamer Abgleich über Supabase (Rechenzentrum Frankfurt).
+// URL und Publishable Key sind für den Browser gedacht und dürfen öffentlich sein;
+// geschützt werden die Daten durch die Schutzregeln in supabase/babytakt.sql.
+export const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://inaysicyxeqxaocgyvsn.supabase.co";
+export const SUPA_KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "sb_publishable_q5KN71eMBedO0LNz_7TODQ_ya2GB5ld";
+
+let clientP = null;
+export const getSb = () => {
+  if (!clientP) {
+    clientP = import("@supabase/supabase-js").then(({ createClient }) => createClient(SUPA_URL, SUPA_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "babytakt-auth" },
+    }));
+  }
+  return clientP;
+};
+
+// JSON mit sortierten Schlüsseln – der Server ordnet Schlüssel um, so bleiben Vergleiche stabil
+export const stable = (v) => {
+  if (v === null || typeof v !== "object") return JSON.stringify(v === undefined ? null : v);
+  if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
+  return `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(",")}}`;
+};
+const GONE = "~";
+export const itemKey = (coll, id) => `${coll}|${id}`;
+
+// ---------------------------------------------------------------- Momente-Speicher
+// Momente (Meilensteine, Tagebuch, Zähne) liegen je Kind im Gerätespeicher. Dieser kleine
+// Speicher meldet Änderungen, damit Abgleich und Anzeige voneinander erfahren.
+const mkey = (kid) => `babytakt-momente-${kid}`;
+const msubs = new Set();
+export const momenteStore = {
+  get(kid) { try { return JSON.parse(window.localStorage.getItem(mkey(kid)) || "null"); } catch (e) { return null; } },
+  set(kid, data, from = "ui") {
+    let ok = true;
+    try { window.localStorage.setItem(mkey(kid), JSON.stringify(data)); } catch (e) { ok = false; }
+    msubs.forEach((f) => f(kid, data, from));
+    return ok;
+  },
+  remove(kid) { try { window.localStorage.removeItem(mkey(kid)); } catch (e) { /* egal */ } msubs.forEach((f) => f(kid, null, "ui")); },
+  subscribe(f) { msubs.add(f); return () => msubs.delete(f); },
+};
+
+// ---------------------------------------------------------------- Abgleich
+// getItems() liefert den aktuellen Stand auf dem Handy als { schlüssel: { coll, id, kid, data } }.
+// applyItems(map) übernimmt einen neuen Gesamtstand in die App.
+// synced merkt sich, was der Server zuletzt bekannt hatte (als Prüfsumme je Eintrag).
+export class CloudSync {
+  constructor(sb, familyId, { getItems, applyItems, onStatus }) {
+    this.sb = sb; this.fid = familyId; this.getItemsRaw = getItems; this.applyRaw = applyItems; this.onStatus = onStatus || (() => {});
+    this.store = `babytakt-sync-${familyId}`;
+    this.synced = {}; this.lastPull = null; this.override = null;
+    this.timer = null; this.busy = false; this.again = false; this.queue = []; this.qTimer = null; this.stopped = false;
+    try { const v = JSON.parse(window.localStorage.getItem(this.store) || "null"); if (v && v.synced) { this.synced = v.synced; this.lastPull = v.lastPull || null; } } catch (e) { /* neu */ }
+  }
+
+  get known() { return Object.keys(this.synced).length > 0; }
+  save() { try { window.localStorage.setItem(this.store, JSON.stringify({ synced: this.synced, lastPull: this.lastPull })); } catch (e) { /* voll */ } }
+  getItems() { return this.override || this.getItemsRaw(); }
+  apply(map) { this.override = map; this.applyRaw(map); }
+  // Die App ruft das nach jeder Änderung ihres Zustands auf
+  localChanged() { this.override = null; this.schedule(); }
+  status(s, extra) { this.state = s; this.onStatus(s, extra); }
+
+  async fetchSince(since) {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      let q = this.sb.from("items").select("coll,id,kid_id,data,deleted,updated_at").eq("family_id", this.fid).order("updated_at", { ascending: true }).range(from, from + 999);
+      if (since) q = q.gt("updated_at", since);
+      const { data, error } = await q;
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < 1000) break;
+    }
+    return out;
+  }
+
+  // fresh: Stand auf dem Handy verwerfen und alles von der Familie übernehmen (Beitritt, neues Handy)
+  async start({ fresh = false } = {}) {
+    this.startOpts = { fresh };
+    this.status("laedt");
+    let rows;
+    try { rows = await this.fetchSince(null); } catch (e) { this.status("offline"); this.retry(); return; }
+    if (this.stopped) return;
+    const before = fresh ? {} : { ...this.synced };
+    const local = fresh ? {} : this.getItems();
+    const next = { ...local };
+    this.synced = {};
+    rows.forEach((r) => {
+      const key = itemKey(r.coll, r.id), h = r.deleted ? GONE : stable(r.data);
+      this.synced[key] = h;
+      const lh = local[key] ? stable(local[key].data) : GONE;
+      const pending = lh !== (before[key] ?? GONE);
+      if (pending) return; // Änderung auf diesem Handy, die noch nicht beim Server ist – sie gewinnt
+      if (h === GONE) delete next[key]; else next[key] = { coll: r.coll, id: r.id, kid: r.kid_id, data: r.data };
+    });
+    // Einträge, die der Server nicht mehr kennt, obwohl wir sie schon einmal abgeglichen hatten
+    Object.keys(before).forEach((key) => { if (!(key in this.synced) && local[key] && stable(local[key].data) === before[key]) delete next[key]; });
+    this.lastPull = rows.length ? rows[rows.length - 1].updated_at : this.lastPull || new Date().toISOString();
+    this.save();
+    this.apply(next);
+    this.listen();
+    this.status("ok");
+    this.schedule(50);
+  }
+
+  listen() {
+    if (this.channel) return;
+    this.channel = this.sb.channel(`bt-${this.fid}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "items", filter: `family_id=eq.${this.fid}` }, (p) => { if (p.new && p.new.coll) this.enqueue([p.new]); })
+      .subscribe((s) => { if (s === "SUBSCRIBED") this.pull(); });
+    this.onVis = () => { if (document.visibilityState === "visible") { this.pull(); this.schedule(50); } };
+    document.addEventListener("visibilitychange", this.onVis);
+    window.addEventListener("online", this.onVis);
+    this.poll = setInterval(() => { if (document.visibilityState === "visible") this.pull(); }, 60000);
+  }
+
+  async pull() {
+    if (this.stopped) return;
+    try {
+      const since = this.lastPull ? new Date(new Date(this.lastPull).getTime() - 15000).toISOString() : null;
+      const rows = await this.fetchSince(since);
+      if (rows.length) this.enqueue(rows);
+      if (this.state !== "ok" && !this.busy) this.status("ok");
+    } catch (e) { this.status("offline"); }
+  }
+
+  enqueue(rows) {
+    this.queue.push(...rows);
+    clearTimeout(this.qTimer);
+    this.qTimer = setTimeout(() => this.flushRemote(), 60);
+  }
+
+  flushRemote() {
+    if (this.stopped) return;
+    const rows = this.queue; this.queue = [];
+    const local = this.getItems();
+    let next = null, push = false;
+    rows.forEach((r) => {
+      if (r.updated_at && (!this.lastPull || r.updated_at > this.lastPull)) this.lastPull = r.updated_at;
+      const key = itemKey(r.coll, r.id), h = r.deleted ? GONE : stable(r.data);
+      if (this.synced[key] === h) return; // eigenes Echo oder schon bekannt
+      const cur = (next || local)[key];
+      const lh = cur ? stable(cur.data) : GONE;
+      const pending = lh !== (this.synced[key] ?? GONE);
+      this.synced[key] = h;
+      if (pending) { if (lh !== h) push = true; return; }
+      if (lh === h) return;
+      if (!next) next = { ...local };
+      if (h === GONE) delete next[key]; else next[key] = { coll: r.coll, id: r.id, kid: r.kid_id, data: r.data };
+    });
+    this.save();
+    if (next) this.apply(next);
+    if (push) this.schedule();
+  }
+
+  schedule(ms = 700) {
+    if (this.stopped) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.push(), ms);
+  }
+
+  retry() { clearTimeout(this.rTimer); this.rTimer = setTimeout(() => { if (!this.channel) this.start(this.startOpts); else this.push(); }, 15000); }
+
+  async push() {
+    if (this.stopped) return;
+    if (this.busy) { this.again = true; return; }
+    const local = this.getItems();
+    const keys = new Set([...Object.keys(local), ...Object.keys(this.synced).filter((k) => this.synced[k] !== GONE)]);
+    const rows = [], hashes = {};
+    keys.forEach((key) => {
+      const it = local[key], lh = it ? stable(it.data) : GONE;
+      if (lh === (this.synced[key] ?? GONE)) return;
+      const [coll, ...rest] = key.split("|");
+      hashes[key] = lh;
+      rows.push(it
+        ? { family_id: this.fid, coll: it.coll, id: it.id, kid_id: it.kid ?? null, data: it.data, deleted: false }
+        : { family_id: this.fid, coll, id: rest.join("|"), kid_id: null, data: {}, deleted: true });
+    });
+    if (!rows.length) { if (this.state === "sendet") this.status("ok"); return; }
+    this.busy = true; this.status("sendet");
+    try {
+      for (let i = 0; i < rows.length; i += 200) {
+        const part = rows.slice(i, i + 200);
+        const { error } = await this.sb.from("items").upsert(part, { onConflict: "family_id,coll,id" });
+        if (error) throw error;
+        part.forEach((r) => { const k = itemKey(r.coll, r.id); this.synced[k] = hashes[k]; });
+        this.save();
+      }
+      this.busy = false; this.status("ok");
+      if (this.again) { this.again = false; this.schedule(50); }
+    } catch (e) {
+      this.busy = false; this.again = false;
+      this.status(e && /JWT|auth|permission|policy|42501/i.test(`${e.message} ${e.code}`) ? "fehler" : "offline", e && e.message);
+      this.retry();
+    }
+  }
+
+  stop() {
+    this.stopped = true;
+    clearTimeout(this.timer); clearTimeout(this.qTimer); clearTimeout(this.rTimer); clearInterval(this.poll);
+    if (this.onVis) { document.removeEventListener("visibilitychange", this.onVis); window.removeEventListener("online", this.onVis); }
+    if (this.channel) this.sb.removeChannel(this.channel);
+  }
+
+  forget() { try { window.localStorage.removeItem(this.store); } catch (e) { /* egal */ } }
+}
+
+// ---------------------------------------------------------------- Konto & Familie
+const ERR = {
+  invite_not_found: "Diesen Einladungscode gibt es nicht (mehr). Bitte lass dir einen neuen Link schicken.",
+  family_full: "In dieser Familie sind schon 6 Personen.",
+  not_signed_in: "Bitte melde dich zuerst an.",
+};
+export const errText = (e) => {
+  const m = (e && (e.message || e.error_description || String(e))) || "";
+  const hit = Object.keys(ERR).find((k) => m.includes(k));
+  if (hit) return ERR[hit];
+  if (/rate limit|too many|security purposes/i.test(m)) return "Zu viele Versuche. Bitte warte kurz und probiere es dann noch einmal.";
+  if (/expired|invalid/i.test(m) && /otp|token|code/i.test(m)) return "Der Code stimmt nicht oder ist abgelaufen. Fordere am besten einen neuen an.";
+  if (/fetch|network|Failed/i.test(m)) return "Keine Verbindung. Bitte prüfe das Internet und versuche es noch einmal.";
+  return "Das hat leider nicht geklappt. Bitte versuche es noch einmal.";
+};
+
+export function useCloudAccount(enabled) {
+  const [sb, setSb] = useState(null);
+  const [user, setUser] = useState(undefined); // undefined = wird geprüft, null = abgemeldet
+  const [member, setMember] = useState(undefined); // { family_id, who, families: { invite_code } } | null
+  const [members, setMembers] = useState([]);
+  const userRef = useRef(null);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let off = null, alive = true;
+    getSb().then((c) => {
+      if (!alive) return;
+      setSb(c);
+      c.auth.getSession().then(({ data }) => { if (alive) setUser(data.session ? data.session.user : null); });
+      const { data } = c.auth.onAuthStateChange((_e, s) => setUser(s ? s.user : null));
+      off = () => data.subscription.unsubscribe();
+    }).catch(() => { if (alive) setUser(null); });
+    return () => { alive = false; if (off) off(); };
+  }, [enabled]);
+
+  const loadMember = useCallback(async () => {
+    if (!sb || !userRef.current) { setMember(null); setMembers([]); return null; }
+    const { data, error } = await sb.from("family_members").select("family_id, who, families(invite_code, created_at)").eq("user_id", userRef.current.id).order("joined_at", { ascending: true }).limit(1);
+    if (error) { setMember((m) => (m === undefined ? null : m)); return null; }
+    const m = data && data[0] ? data[0] : null;
+    setMember(m);
+    if (m) {
+      const r = await sb.from("family_members").select("user_id, who, joined_at").eq("family_id", m.family_id).order("joined_at", { ascending: true });
+      setMembers(r.data || []);
+    } else setMembers([]);
+    return m;
+  }, [sb]);
+
+  useEffect(() => {
+    userRef.current = user || null;
+    if (user === undefined) return;
+    if (!user) { setMember(null); setMembers([]); return; }
+    loadMember();
+  }, [user, loadMember]);
+
+  // Neue Mitglieder live anzeigen
+  useEffect(() => {
+    if (!sb || !member) return undefined;
+    const ch = sb.channel(`btm-${member.family_id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "family_members", filter: `family_id=eq.${member.family_id}` }, () => loadMember())
+      .subscribe();
+    return () => { sb.removeChannel(ch); };
+  }, [sb, member && member.family_id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const sendCode = async (email) => {
+    const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+    if (error) throw error;
+  };
+  const verifyCode = async (email, token) => {
+    const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: token.replace(/\s/g, ""), type: "email" });
+    if (error) throw error;
+  };
+  const createFamily = async (who) => {
+    const { error } = await sb.rpc("create_family", { p_who: who });
+    if (error) throw error;
+    return loadMember();
+  };
+  const joinFamily = async (code, who) => {
+    const { error } = await sb.rpc("join_family", { p_code: code.trim(), p_who: who });
+    if (error) throw error;
+    return loadMember();
+  };
+  const newInvite = async () => {
+    const { error } = await sb.rpc("new_invite_code", { p_family: member.family_id });
+    if (error) throw error;
+    return loadMember();
+  };
+  const setWho = async (who) => {
+    if (!member) return;
+    await sb.from("family_members").update({ who }).eq("family_id", member.family_id).eq("user_id", user.id);
+    loadMember();
+  };
+  const leaveFamily = async () => {
+    const { error } = await sb.rpc("leave_family", { p_family: member.family_id });
+    if (error) throw error;
+    setMember(null); setMembers([]);
+  };
+  const signOut = async () => { await sb.auth.signOut(); setMember(null); setMembers([]); };
+  const deleteAccount = async () => {
+    const { error } = await sb.rpc("delete_my_account");
+    if (error) throw error;
+    await sb.auth.signOut();
+    setMember(null); setMembers([]);
+  };
+
+  return { enabled, sb, user, member, members, sendCode, verifyCode, createFamily, joinFamily, newInvite, setWho, leaveFamily, signOut, deleteAccount, reload: loadMember };
+}

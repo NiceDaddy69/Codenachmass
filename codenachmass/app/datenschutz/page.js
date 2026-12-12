@@ -102,6 +102,19 @@ export default function Datenschutz() {
           die letzte Person eine Familie, werden alle Einträge dieser Familie gelöscht. Eine Kopie
           bleibt auf Ihrem Gerät, bis Sie sie in der App oder über die Browsereinstellungen entfernen.
         </p>
+        <p style={P}>
+          <strong>Mitteilungen aufs Handy (optional, nur mit Konto).</strong> Wenn Sie unter
+          „Erinnerungen“ Mitteilungen einschalten, meldet sich Ihr Browser beim Mitteilungsdienst Ihres
+          Geräteherstellers an (z. B. Apple, Google oder Mozilla). Die dabei erzeugte Geräteadresse,
+          die zugehörigen Schlüssel und Ihre Zeitzone speichere ich bei Supabase, um Ihnen fällige
+          Erinnerungen zu schicken. Der Versand läuft über meinen Hoster Vercel. Inhalt der Mitteilung
+          sind nur der Text und die Uhrzeit Ihrer Erinnerung; er wird verschlüsselt übertragen und kann
+          vom Mitteilungsdienst nicht gelesen werden. Rechtsgrundlage ist Art. 6 Abs. 1 lit. a DSGVO
+          (Einwilligung über die Abfrage des Geräts). Sie können Mitteilungen jederzeit in der App oder
+          in den Geräteeinstellungen ausschalten; beim Ausschalten, Abmelden oder Löschen des Kontos
+          wird die Geräteadresse gelöscht. Der Nachweis, welche Erinnerung schon verschickt wurde,
+          wird nach drei Tagen gelöscht.
+        </p>
 
         <h2 style={H2}>7. Kontaktaufnahme per E-Mail</h2>
         <p style={P}>

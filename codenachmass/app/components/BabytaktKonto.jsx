@@ -13,7 +13,40 @@ const STATUS = {
   aus: ["busy", "Verbindet …"],
 };
 
-export default function BabytaktKonto({ cloud, syncState, by, invite, fuerName, onCreate, onJoin, onLeave }) {
+export default function BabytaktKonto(props) {
+  if (!props.cloud.enabled) return null;
+  return (
+    <>
+      <KontoBody {...props} />
+      <style jsx global>{`
+        .bt-acc{display:flex;flex-direction:column;gap:2px}
+        .bt-acc .bt-form{margin-top:8px;grid-template-columns:1fr}
+        .bt-acclbl{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+        .bt-agree{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:12px;line-height:1.45;color:var(--muted)}
+        .bt-agree input{width:20px;height:20px;flex-shrink:0;margin:1px 0 0;accent-color:var(--t)}
+        .bt-agree a{color:var(--t)}
+        .bt-accinv{background:var(--s);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.45;margin:4px 0 6px;color:var(--ink)}
+        .bt-accerr{margin-top:10px;background:#FBEDEE;border-radius:14px;padding:10px 12px;font-size:13px;color:#9B3B45}
+        .bt-acclinks{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}
+        .bt-acclinks .bt-textbtn,.bt-acc>.bt-textbtn{margin:8px 0 0;padding:4px 0;font-size:13px}
+        .bt .bt-textbtn.danger{color:#9B3B45}
+        .bt-accstate{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink);margin:2px 0 8px}
+        .bt-accstate span{width:9px;height:9px;border-radius:50%;background:#C9C2D3;flex-shrink:0}
+        .bt-accstate.ok span{background:#6FBF97}
+        .bt-accstate.busy span{background:#E8C26A}
+        .bt-accstate.off span{background:#E39AA3}
+        .bt-members{display:flex;flex-direction:column;gap:6px}
+        .bt-member{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:9px 12px}
+        .bt-member .bt-mini{grid-row:1/3;width:30px;height:30px;border-radius:50%;background:var(--s);color:var(--t);display:grid;place-items:center;font-weight:700;font-size:13px}
+        .bt-member strong{font-size:14px}
+        .bt-member em{font-style:normal;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+        .bt-code{font-family:var(--mono, monospace);letter-spacing:.04em;color:var(--ink)}
+      `}</style>
+    </>
+  );
+}
+
+function KontoBody({ cloud, syncState, by, invite, fuerName, onCreate, onJoin, onLeave }) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState("mail"); // mail | code
@@ -27,7 +60,6 @@ export default function BabytaktKonto({ cloud, syncState, by, invite, fuerName, 
   const [confirm, setConfirm] = useState(null); // leave | delete
   const [copied, setCopied] = useState(false);
 
-  if (!cloud.enabled) return null;
   const run = async (fn) => {
     setBusy(true); setErr(""); setNote("");
     try { await fn(); } catch (e) { setErr(errText(e)); }
@@ -167,30 +199,6 @@ export default function BabytaktKonto({ cloud, syncState, by, invite, fuerName, 
           <button className="bt-textbtn danger" onClick={() => setConfirm("delete")}>Konto löschen</button>
         </div>
       )}
-      <style jsx global>{`
-        .bt-acc{display:flex;flex-direction:column;gap:2px}
-        .bt-acc .bt-form{margin-top:8px}
-        .bt-acclbl{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
-        .bt-agree{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:12px;line-height:1.45;color:var(--muted)}
-        .bt-agree input{width:20px;height:20px;flex-shrink:0;margin:1px 0 0;accent-color:var(--t)}
-        .bt-agree a{color:var(--t)}
-        .bt-accinv{background:var(--s);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.45;margin:4px 0 6px;color:var(--ink)}
-        .bt-accerr{margin-top:10px;background:#FBEDEE;border-radius:14px;padding:10px 12px;font-size:13px;color:#9B3B45}
-        .bt-acclinks{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}
-        .bt-acclinks .bt-textbtn,.bt-acc>.bt-textbtn{margin:8px 0 0;padding:4px 0;font-size:13px}
-        .bt .bt-textbtn.danger{color:#9B3B45}
-        .bt-accstate{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink);margin:2px 0 8px}
-        .bt-accstate span{width:9px;height:9px;border-radius:50%;background:#C9C2D3;flex-shrink:0}
-        .bt-accstate.ok span{background:#6FBF97}
-        .bt-accstate.busy span{background:#E8C26A}
-        .bt-accstate.off span{background:#E39AA3}
-        .bt-members{display:flex;flex-direction:column;gap:6px}
-        .bt-member{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:9px 12px}
-        .bt-member .bt-mini{grid-row:1/3;width:30px;height:30px;border-radius:50%;background:var(--s);color:var(--t);display:grid;place-items:center;font-weight:700;font-size:13px}
-        .bt-member strong{font-size:14px}
-        .bt-member em{font-style:normal;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-        .bt-code{font-family:var(--mono, monospace);letter-spacing:.04em;color:var(--ink)}
-      `}</style>
     </div>
   );
 }

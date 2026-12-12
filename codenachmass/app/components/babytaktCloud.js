@@ -291,20 +291,10 @@ export function useCloudAccount(enabled) {
     if (error) throw error;
     return loadMember();
   };
-  const newInvite = async () => {
-    const { error } = await sb.rpc("new_invite_code", { p_family: member.family_id });
-    if (error) throw error;
-    return loadMember();
-  };
   const setWho = async (who) => {
     if (!member) return;
     await sb.from("family_members").update({ who }).eq("family_id", member.family_id).eq("user_id", user.id);
     loadMember();
-  };
-  const leaveFamily = async () => {
-    const { error } = await sb.rpc("leave_family", { p_family: member.family_id });
-    if (error) throw error;
-    setMember(null); setMembers([]);
   };
   const signOut = async () => { await sb.auth.signOut(); setMember(null); setMembers([]); };
   const deleteAccount = async () => {
@@ -314,5 +304,5 @@ export function useCloudAccount(enabled) {
     setMember(null); setMembers([]);
   };
 
-  return { enabled, sb, user, member, members, sendCode, verifyCode, createFamily, joinFamily, newInvite, setWho, leaveFamily, signOut, deleteAccount, reload: loadMember };
+  return { enabled, sb, user, member, members, sendCode, verifyCode, createFamily, joinFamily, setWho, signOut, deleteAccount, reload: loadMember };
 }

@@ -57,7 +57,7 @@ function KontoBody({ cloud, syncState, by, invite, fuerName, onCreate, onJoin, o
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
-  const [confirm, setConfirm] = useState(null); // leave | delete
+  const [confirm, setConfirm] = useState(false); // Konto löschen?
   const [copied, setCopied] = useState(false);
 
   const run = async (fn) => {
@@ -177,26 +177,20 @@ function KontoBody({ cloud, syncState, by, invite, fuerName, onCreate, onJoin, o
         <button className="bt-act soft" onClick={copy} disabled={!link}>{copied ? "✓ Kopiert" : "Link kopieren"}</button>
       </div>
       <p className="bt-hint small">Wer den Link öffnet und sich anmeldet, tritt eurer Familie bei. Code: <strong className="bt-code">{inviteCode}</strong></p>
-      <div className="bt-acclinks">
-        <button className="bt-textbtn" onClick={() => run(async () => { await cloud.newInvite(); setNote("Neuer Einladungslink erstellt – der alte funktioniert nicht mehr."); })} disabled={busy}>Neuen Link erstellen</button>
-        <button className="bt-textbtn" onClick={() => run(() => onLeave("signout"))} disabled={busy}>Abmelden</button>
-      </div>
       {note && <p className="bt-saved" role="status">✓ {note}</p>}
       {err && <p className="bt-accerr" role="alert">{err}</p>}
       {confirm ? (
         <div className="bt-sheet">
-          <p className="bt-hint">{confirm === "leave"
-            ? "Familie verlassen? Du siehst danach keine neuen Einträge mehr. Bist du die letzte Person, werden alle Daten der Familie gelöscht."
-            : "Konto endgültig löschen? Deine Anmeldung wird gelöscht. Bist du die letzte Person in der Familie, werden auch alle Daten der Familie gelöscht. Auf diesem Handy bleibt eine Kopie, bis du sie unten löschst."}</p>
+          <p className="bt-hint">Konto endgültig löschen? Deine Anmeldung wird gelöscht. Bist du die letzte Person in der Familie, werden auch alle Daten der Familie gelöscht. Auf diesem Handy bleibt eine Kopie, bis du sie unten löschst.</p>
           <div className="bt-two bt-gap">
-            <button className="bt-act soft" onClick={() => setConfirm(null)}>Abbrechen</button>
-            <button className="bt-act" disabled={busy} onClick={() => run(async () => { await onLeave(confirm); setConfirm(null); })}>{confirm === "leave" ? "Verlassen" : "Endgültig löschen"}</button>
+            <button className="bt-act soft" onClick={() => setConfirm(false)}>Abbrechen</button>
+            <button className="bt-act" disabled={busy} onClick={() => run(async () => { await onLeave("delete"); setConfirm(false); })}>Endgültig löschen</button>
           </div>
         </div>
       ) : (
         <div className="bt-acclinks">
-          <button className="bt-textbtn danger" onClick={() => setConfirm("leave")}>Familie verlassen</button>
-          <button className="bt-textbtn danger" onClick={() => setConfirm("delete")}>Konto löschen</button>
+          <button className="bt-textbtn" onClick={() => run(() => onLeave("signout"))} disabled={busy}>Abmelden</button>
+          <button className="bt-textbtn danger" onClick={() => setConfirm(true)}>Konto löschen</button>
         </div>
       )}
     </div>

@@ -634,8 +634,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   };
   const leaveCloud = async (kind) => {
     const sync = syncRef.current;
-    if (kind === "leave") await cloud.leaveFamily(); else if (kind === "delete") await cloud.deleteAccount(); else await cloud.signOut();
-    if (sync && kind !== "signout") sync.forget(); // beim Abmelden bleibt der Abgleich-Stand, damit nichts doppelt kommt
+    if (kind === "delete") await cloud.deleteAccount(); else await cloud.signOut();
+    if (sync && kind === "delete") sync.forget(); // beim Abmelden bleibt der Abgleich-Stand, damit nichts doppelt kommt
   };
 
   const T = THEMES[tab];
@@ -1839,10 +1839,14 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 </div>
                 <p className="bt-hint small">{babyName} ist {ageText} alt. Hinweise und Tipps passen sich automatisch an.</p>
 
-                <span className="bt-cap sp">Wer trägt ein?</span>
-                <div className="bt-optgroup">
-                  {[["papa", "Papa"], ["mama", "Mama"]].map(([k, l]) => <button key={k} className={by === k ? "on" : ""} onClick={() => { setBy(k); if (cloud.member) cloud.setWho(k); }}>{l}</button>)}
-                </div>
+                {!cloud.member && (
+                  <>
+                    <span className="bt-cap sp">Wer trägt ein?</span>
+                    <div className="bt-optgroup">
+                      {[["papa", "Papa"], ["mama", "Mama"]].map(([k, l]) => <button key={k} className={by === k ? "on" : ""} onClick={() => setBy(k)}>{l}</button>)}
+                    </div>
+                  </>
+                )}
 
                 <span className="bt-cap sp">Nachtmodus</span>
                 <p className="bt-hint small">Dunkel, ruhig und nur das Nötigste – Schlaf, Trinken, Windel. Ihr entscheidet selbst: über den Mond oben ein- und über „Tag“ wieder ausschalten. Babytakt merkt sich eure Wahl.</p>

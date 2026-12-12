@@ -1,6 +1,7 @@
 export const metadata = {
+  metadataBase: new URL("https://www.codenachmass.de"),
   title: "Babytakt",
-  description: "Schlaf, Essen und To-dos für Eltern im ersten Jahr – Muster von Code nach Maß.",
+  description: "Schlaf, Trinken, Windeln und To-dos im ersten Jahr – für beide Eltern im Blick.",
   robots: { index: false, follow: false },
   icons: { icon: "/babytakt-icon.svg", apple: "/babytakt-180.png" },
   appleWebApp: { capable: true, title: "Babytakt", statusBarStyle: "default" },

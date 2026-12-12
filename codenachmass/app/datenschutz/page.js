@@ -72,6 +72,36 @@ export default function Datenschutz() {
           Sie können sie in der Anwendung unter „Baby“ jederzeit löschen oder über die Einstellungen
           Ihres Browsers entfernen.
         </p>
+        <p style={P}>
+          <strong>Optionales Konto in der Babytakt-App (unter /babytakt).</strong> Wenn Sie sich in der
+          App anmelden, um Einträge gemeinsam mit anderen Familienmitgliedern zu nutzen, verarbeite ich
+          Ihre E-Mail-Adresse (für die Anmeldung per Code), Ihre Rolle in der Familie (z. B. Mama oder
+          Papa) sowie die oben genannten Einträge zu Ihrem Kind einschließlich Fotos. Wehen,
+          Einschlafgeräusche und persönliche Einstellungen bleiben auch mit Konto nur auf Ihrem Gerät.
+          Die Einträge sehen ausschließlich die Personen, die Sie über Ihren Einladungslink in Ihre
+          Familie aufnehmen.
+        </p>
+        <p style={P}>
+          Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der von Ihnen gewünschten
+          Funktion). Soweit Einträge Rückschlüsse auf die Gesundheit Ihres Kindes zulassen (z. B. Schlaf,
+          Trinkmengen, Gewicht), verarbeite ich sie auf Grundlage Ihrer ausdrücklichen Einwilligung
+          (Art. 9 Abs. 2 lit. a DSGVO), die Sie vor der Anmeldung erteilen. Sie können die Einwilligung
+          jederzeit mit Wirkung für die Zukunft widerrufen, indem Sie in der App unter „Kinder &amp;
+          Profil“ Ihr Konto löschen.
+        </p>
+        <p style={P}>
+          Für Anmeldung und Speicherung nutze ich Supabase (Supabase Inc.) als Auftragsverarbeiter.
+          Die Daten werden in einem Rechenzentrum in Frankfurt am Main (EU) gespeichert und
+          verschlüsselt übertragen. Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung nach
+          Art. 28 DSGVO; für einen etwaigen Zugriff aus den USA gelten die EU-Standardvertragsklauseln.
+          Die Anmeldecodes werden per E-Mail über den Versanddienst von Supabase bzw. einen von mir
+          beauftragten E-Mail-Versanddienst verschickt.
+        </p>
+        <p style={P}>
+          Die Daten werden gespeichert, bis Sie Ihr Konto löschen oder die Familie verlassen. Verlässt
+          die letzte Person eine Familie, werden alle Einträge dieser Familie gelöscht. Eine Kopie
+          bleibt auf Ihrem Gerät, bis Sie sie in der App oder über die Browsereinstellungen entfernen.
+        </p>
 
         <h2 style={H2}>7. Kontaktaufnahme per E-Mail</h2>
         <p style={P}>

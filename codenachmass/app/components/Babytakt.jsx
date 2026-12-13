@@ -7,6 +7,7 @@ import BabytaktMomente from "./BabytaktMomente";
 import { useFx, FxLayer } from "./BabytaktFx";
 import { useCloudAccount, CloudSync, momenteStore, itemKey, stable } from "./babytaktCloud";
 import BabytaktKonto from "./BabytaktKonto";
+import BabytaktPush, { usePush } from "./BabytaktPush";
 
 /* Muster-Produkt „Babytakt“: Schlaf- und Ess-Tracker mit passenden Tipps, Soforthilfe und Bericht
    für Eltern im ersten Jahr. Läuft komplett im Browser: Einträge werden nur auf diesem Gerät gespeichert
@@ -434,6 +435,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [splash, setSplash] = useState(fullscreen ? "on" : "off");
   // Konto & gemeinsamer Abgleich (nur in der App-Ansicht)
   const cloud = useCloudAccount(fullscreen);
+  const push = usePush(cloud);
   const [syncState, setSyncState] = useState("aus");
   const [invite, setInvite] = useState(null); // Einladungscode aus dem Link
   const syncRef = useRef(null);
@@ -634,6 +636,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   };
   const leaveCloud = async (kind) => {
     const sync = syncRef.current;
+    await push.disable(); // Mitteilungen an dieses Handy abbestellen, solange die Anmeldung noch gilt
     if (kind === "delete") await cloud.deleteAccount(); else await cloud.signOut();
     if (sync && kind === "delete") sync.forget(); // beim Abmelden bleibt der Abgleich-Stand, damit nichts doppelt kommt
   };
@@ -1185,6 +1188,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
             {/* ======================= ERINNERUNGEN ======================= */}
             {now && tab === "remind" && (
               <>
+                {cloud.enabled && <BabytaktPush push={push} onAccount={() => go("baby")} />}
                 <label className="bt-switchrow">
                   <span><strong>Hinweis vor dem nächsten Schläfchen</strong><em>Babytakt lernt euren Rhythmus und meldet sich etwa 10 Minuten vorher.</em></span>
                   <input type="checkbox" className="bt-switch" checked={napHint} onChange={() => setNapHint((v) => !v)} />
@@ -1207,7 +1211,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                   <button className="bt-act bt-gap" disabled={!newRem.text.trim()} onClick={() => { addReminder(); }}>Erinnerung hinzufügen</button>
                 </div>
                 {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
-                <p className="bt-hint small">Erinnerungen erscheinen oben in der App, solange Babytakt geöffnet ist. Mitteilungen auch bei geschlossener App kommen im fertigen Produkt zusammen mit den Konten.</p>
+                <p className="bt-hint small">{cloud.enabled
+                  ? push.on ? "Fällige Erinnerungen kommen als Mitteilung und stehen zusätzlich oben in der App. Der Schlaf-Hinweis erscheint nur in der geöffneten App." : "Ohne Mitteilungen erscheinen Erinnerungen oben in der App, solange Babytakt geöffnet ist."
+                  : "Erinnerungen erscheinen oben in der App, solange Babytakt geöffnet ist. Mitteilungen auch bei geschlossener App kommen im fertigen Produkt zusammen mit den Konten."}</p>
               </>
             )}
 
@@ -1881,7 +1887,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 <div className="bt-roadmap">
                   <strong>Im fertigen Produkt dazu</strong>
                   <ul>
-                    <li>Mitteilungen aufs Handy, auch wenn die App geschlossen ist</li>
+                    {!cloud.enabled && <li>Mitteilungen aufs Handy, auch wenn die App geschlossen ist</li>}
                     <li>Kurze Videos von {name && name !== "[Dein Name]" ? name : "dir"} zu einzelnen Tipps</li>
                   </ul>
                 </div>

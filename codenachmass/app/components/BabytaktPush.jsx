@@ -107,25 +107,7 @@ export function usePush(cloud) {
     } catch (e) { /* egal */ }
   }, [support, cloud.sb]);
 
-  const test = async () => {
-    const r = await reg();
-    const sub = await r.pushManager.getSubscription();
-    if (!sub) throw new Error("Dieses Handy ist nicht für Mitteilungen angemeldet. Bitte aus- und wieder einschalten.");
-    const { data } = await cloud.sb.auth.getSession();
-    const token = data && data.session ? data.session.access_token : "";
-    const res = await fetch("/api/babytakt-push", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify({ endpoint: sub.endpoint }),
-    });
-    if (!res.ok) {
-      let msg = "Die Test-Mitteilung konnte nicht verschickt werden.";
-      try { const j = await res.json(); if (j && j.error) msg = j.error; } catch (e) { /* egal */ }
-      throw new Error(msg);
-    }
-  };
-
-  return { support, perm, on, enable, disable, test, connected: !!member };
+  return { support, perm, on, enable, disable, connected: !!member };
 }
 
 export default function BabytaktPush({ push, onAccount }) {
@@ -139,7 +121,7 @@ export default function BabytaktPush({ push, onAccount }) {
     setBusy(true); setErr(""); setNote("");
     try {
       if (on) await push.disable();
-      else { await push.enable(); setNote("Mitteilungen sind an. Tipp auf „Test-Mitteilung“, um es auszuprobieren."); }
+      else { await push.enable(); setNote("Mitteilungen sind an. Fällige Erinnerungen kommen jetzt auch bei geschlossener App."); }
     } catch (e) {
       const m = e && e.message;
       setErr(m === "blocked" ? "Mitteilungen sind für Babytakt in den Einstellungen des Handys ausgeschaltet. Dort kannst du sie wieder erlauben."
@@ -148,12 +130,6 @@ export default function BabytaktPush({ push, onAccount }) {
     }
     setBusy(false);
   };
-  const runTest = async () => {
-    setBusy(true); setErr(""); setNote("");
-    try { await push.test(); setNote("Test-Mitteilung ist unterwegs. Du kannst die App jetzt auch schließen."); } catch (e) { setErr(e.message); }
-    setBusy(false);
-  };
-
   let hint = "Erinnerungen kommen auch, wenn Babytakt geschlossen ist – auf jedes Handy eurer Familie, auf dem das an ist.";
   let can = true;
   if (support === "ios-install") { can = false; hint = "Auf dem iPhone geht das nur, wenn Babytakt auf dem Home-Bildschirm liegt: unten auf Teilen tippen, dann „Zum Home-Bildschirm“ – und Babytakt von dort öffnen."; }
@@ -168,7 +144,6 @@ export default function BabytaktPush({ push, onAccount }) {
         <input type="checkbox" className="bt-switch" checked={on} disabled={!can || busy} onChange={toggle} />
       </label>
       {!connected && support === "ok" && <button className="bt-textbtn" onClick={onAccount}>Konto einrichten</button>}
-      {on && <button className="bt-textbtn" onClick={runTest} disabled={busy}>Test-Mitteilung schicken</button>}
       {note && <p className="bt-saved" role="status">✓ {note}</p>}
       {err && <p className="bt-accerr" role="alert">{err}</p>}
       <style jsx global>{`

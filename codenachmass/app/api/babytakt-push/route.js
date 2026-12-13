@@ -3,10 +3,8 @@ import webpush from "web-push";
 import { VAPID_PUBLIC } from "../../components/babytaktPushKey";
 
 // Versand der Babytakt-Mitteilungen.
-// 1) Supabase ruft diese Adresse jede Minute mit den fälligen Erinnerungen auf
-//    (Kopfzeile x-babytakt-secret, siehe supabase/babytakt-push.sql).
-// 2) Die App ruft sie mit der Anmeldung des Nutzers auf, um eine Test-Mitteilung
-//    an das eigene Handy zu schicken.
+// Supabase ruft diese Adresse jede Minute mit den fälligen Erinnerungen auf
+// (Kopfzeile x-babytakt-secret, siehe supabase/babytakt-push.sql).
 // Benötigt bei Vercel: BABYTAKT_VAPID_PRIVATE und BABYTAKT_PUSH_SECRET.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -69,18 +67,5 @@ export async function POST(request) {
     return json({ sent, gone: gone.length });
   }
 
-  // ---------- Test-Mitteilung an das eigene Handy
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  const endpoint = str(body.endpoint, 1000);
-  if (!token || !endpoint) return json({ error: "Nicht angemeldet." }, 401);
-  const auth = { authorization: `Bearer ${token}` };
-  const u = await supa("/auth/v1/user", { headers: auth });
-  if (!u.ok) return json({ error: "Nicht angemeldet." }, 401);
-  // Die Schutzregeln in Supabase geben nur die eigenen Handys heraus
-  const r = await supa(`/rest/v1/push_subs?select=endpoint,p256dh,auth&endpoint=eq.${encodeURIComponent(endpoint)}`, { headers: auth });
-  const rows = r.ok ? await r.json() : [];
-  if (!rows.length) return json({ error: "Dieses Handy ist nicht für Mitteilungen angemeldet." }, 404);
-  const { sent, gone } = await sendAll(rows.map((x) => ({ ...x, title: "Babytakt", body: "So sehen eure Erinnerungen aus – auch wenn die App geschlossen ist.", tag: "test" })));
-  if (gone.length) return json({ error: "Das Handy hat die Mitteilungen abbestellt. Bitte aus- und wieder einschalten." }, 410);
-  return json({ sent });
+  return json({ error: "Nicht erlaubt." }, 401);
 }

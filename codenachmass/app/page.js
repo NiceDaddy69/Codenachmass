@@ -93,7 +93,7 @@ export default function Home() {
         <div className="wrap heroIn">
           <div>
             <a href={WA} target="_blank" rel="noopener noreferrer" className="pilot">
-              <span className="pilotDot" aria-hidden="true" /> Ich suche gerade meinen ersten Creator — mit Sonderkonditionen <span aria-hidden="true">→</span>
+              <span className="pilotDot" aria-hidden="true" /> Das erste Creator-Produkt entsteht gerade — weitere Plätze mit Sonderkonditionen frei <span aria-hidden="true">→</span>
             </a>
             <span className="eyebrow">Für Creator mit 10.000 – 100.000 Followern</span>
             <h1 className="h1">Deine Community feiert dich.<br />Zeit für dein eigenes Produkt.<br /><span className="hl">Ich baue es für dich.</span></h1>

@@ -128,22 +128,47 @@ def tief():
 def herzschlag_original():
     """Herzschlag: die ursprüngliche Aufnahme (scripts/sounds-src), unverändert im Klang.
 
-    Sie besteht fast nur aus Tiefen unter 300 Hz, die ein Handylautsprecher kaum abspielt.
-    Deshalb werden Obertöne der Tiefen dazugemischt (wie bei "Bass-Verstärkern" in Handys):
-    Das Ohr hört daraus denselben tiefen Schlag heraus, auch wenn der Lautsprecher die Tiefe
-    selbst nicht wiedergibt. Über Kopfhörer bleibt der Klang fast gleich.
+    Sie besteht fast nur aus einem tiefen Schlag um 48 Hz, den ein Handylautsprecher kaum
+    abspielt. Deshalb kommt auf jeden Schlag ein kurzes, dumpfes Pochen (gefiltertes Rauschen
+    mit Resonanzen um 240 und 380 Hz, ca. 60 ms lang) – genau im Takt des Originals,
+    "Lub" etwas kräftiger und tiefer als "Dub". Auf dem Handy hört man so das Pochen,
+    über Kopfhörer oder Box bleibt der tiefe Schlag des Originals im Vordergrund.
     """
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sounds-src", "herzschlag-original.mp3")
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", src, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], check=True, capture_output=True).stdout
     x = np.frombuffer(raw, dtype=np.float32).astype(float)
     x = np.resize(x, N) if len(x) < N else x[:N]
-    low = signal.sosfiltfilt(signal.butter(4, 220 / (SR / 2), "lowpass", output="sos"), x)
-    pk = np.max(np.abs(low)) + 1e-9
-    env = np.abs(signal.hilbert(low))
-    harm = env * np.tanh(12 * low / (env + 0.02 * pk))  # fast rechteckig: viele Obertöne, Hüllkurve wie das Original
-    harm = signal.sosfiltfilt(signal.butter(4, [280 / (SR / 2), 1000 / (SR / 2)], "bandpass", output="sos"), harm)
-    g = 10 ** ((lufs(x) - 3 - phone_lufs(harm)) / 20)
-    return x + g * harm
+
+    # Schläge im Original finden (Hüllkurve der Tiefen)
+    env = np.abs(signal.hilbert(signal.sosfiltfilt(signal.butter(4, 150 / (SR / 2), "lowpass", output="sos"), x)))
+    env = signal.sosfiltfilt(signal.butter(2, 40 / (SR / 2), "lowpass", output="sos"), env)
+    peaks, _ = signal.find_peaks(env, height=0.25 * env.max(), distance=int(0.15 * SR))
+    top = env[peaks].max()
+
+    r = np.random.default_rng(3)
+
+    def poch(scale, tau, amp):
+        n = int(0.35 * SR)
+        t = np.arange(n) / SR
+        e = r.standard_normal(n) * (1 - np.exp(-t / 0.007)) * np.exp(-t / 0.012)  # weicher Anstoß, kein Klick
+        y = np.zeros(n)
+        for f, q, g in [(240, 1.6, 1.0), (380, 2.0, 0.6)]:
+            b, a = signal.iirpeak(f * scale / (SR / 2), q)
+            y += g * signal.lfilter(b, a, e)
+        y = signal.sosfilt(signal.butter(4, [200 / (SR / 2), 600 * scale / (SR / 2)], "bandpass", output="sos"), y)
+        y *= np.exp(-t / tau) * np.minimum(1, t / 0.008)
+        return amp * y / np.sqrt(np.mean(y[: int(0.05 * SR)] ** 2))
+
+    knock = np.zeros(N)
+    for p in peaks:
+        i = p
+        while i > 0 and env[i] > 0.15 * env[p]:  # Beginn des Schlags
+            i -= 1
+        lub = env[p] > 0.8 * top
+        ev = poch(1.0, 0.06, 1.0) if lub else poch(1.12, 0.045, 0.6)
+        place(knock, ev, i / SR + 0.002)
+    g = 10 ** ((lufs(x) - 2 - phone_lufs(knock)) / 20)
+    return x + g * knock
 
 
 def herzschlag_synth():

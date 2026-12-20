@@ -29,7 +29,7 @@ const detect = () => {
   return ios && !standalone ? "ios-install" : "no";
 };
 
-export function usePush(cloud) {
+export function usePush(cloud, napHint = true) {
   const [support, setSupport] = useState(null);
   const [perm, setPerm] = useState("default");
   const [on, setOn] = useState(false);
@@ -47,10 +47,18 @@ export function usePush(cloud) {
 
   const save = useCallback(async (sub) => {
     const { error } = await cloud.sb.from("push_subs").upsert({
-      endpoint: sub.endpoint, family_id: familyId, p256dh: keyOf(sub, "p256dh"), auth: keyOf(sub, "auth"), tz: tz(),
+      endpoint: sub.endpoint, family_id: familyId, p256dh: keyOf(sub, "p256dh"), auth: keyOf(sub, "auth"), tz: tz(), nap: !!napHint,
     }, { onConflict: "endpoint" });
-    if (error) throw error;
-  }, [cloud.sb, familyId]);
+    if (error) {
+      // Datenbank noch ohne Spalte "nap" (Update-Skript nicht ausgeführt): ohne sie speichern
+      if (/nap/.test(error.message || "")) {
+        const r = await cloud.sb.from("push_subs").upsert({ endpoint: sub.endpoint, family_id: familyId, p256dh: keyOf(sub, "p256dh"), auth: keyOf(sub, "auth"), tz: tz() }, { onConflict: "endpoint" });
+        if (r.error) throw r.error;
+        return;
+      }
+      throw error;
+    }
+  }, [cloud.sb, familyId, napHint]);
 
   useEffect(() => {
     const s = detect();
@@ -121,7 +129,7 @@ export default function BabytaktPush({ push, onAccount }) {
     setBusy(true); setErr(""); setNote("");
     try {
       if (on) await push.disable();
-      else { await push.enable(); setNote("Mitteilungen sind an. Fällige Erinnerungen kommen jetzt auch bei geschlossener App."); }
+      else { await push.enable(); setNote("Mitteilungen sind an. Erinnerungen und der Schlaf-Hinweis kommen jetzt auch bei geschlossener App."); }
     } catch (e) {
       const m = e && e.message;
       setErr(m === "blocked" ? "Mitteilungen sind für Babytakt in den Einstellungen des Handys ausgeschaltet. Dort kannst du sie wieder erlauben."
@@ -130,11 +138,11 @@ export default function BabytaktPush({ push, onAccount }) {
     }
     setBusy(false);
   };
-  let hint = "Erinnerungen kommen auch, wenn Babytakt geschlossen ist – auf jedes Handy eurer Familie, auf dem das an ist.";
+  let hint = "Erinnerungen und der Schlaf-Hinweis kommen auch, wenn Babytakt geschlossen ist – auf jedes Handy eurer Familie, auf dem das an ist.";
   let can = true;
   if (support === "ios-install") { can = false; hint = "Auf dem iPhone geht das nur, wenn Babytakt auf dem Home-Bildschirm liegt: unten auf Teilen tippen, dann „Zum Home-Bildschirm“ – und Babytakt von dort öffnen."; }
   else if (support === "no") { can = false; hint = "Dieser Browser kann leider keine Mitteilungen anzeigen."; }
-  else if (!connected) { can = false; hint = "Dafür braucht ihr ein Konto – dann liegen eure Erinnerungen sicher auf dem Server und kommen auch bei geschlossener App."; }
+  else if (!connected) { can = false; hint = "Dafür braucht ihr ein Konto – dann kommen Erinnerungen und der Schlaf-Hinweis auch bei geschlossener App."; }
   else if (perm === "denied" && !on) { hint = "Mitteilungen sind für Babytakt in den Einstellungen des Handys ausgeschaltet."; }
 
   return (

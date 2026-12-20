@@ -1924,13 +1924,6 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 )}
                 {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
 
-                <div className="bt-roadmap">
-                  <strong>Im fertigen Produkt dazu</strong>
-                  <ul>
-                    {!cloud.enabled && <li>Mitteilungen aufs Handy, auch wenn die App geschlossen ist</li>}
-                    <li>Kurze Videos von {name && name !== "[Dein Name]" ? name : "dir"} zu einzelnen Tipps</li>
-                  </ul>
-                </div>
                 <p className="bt-legal">
                   Muster von <a href="/muster/babytakt">Code nach Maß</a> · Orientierungswerte, kein medizinischer Rat ·{" "}
                   <a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a>
@@ -2127,9 +2120,6 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
 
         .bt-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
         .bt-report{white-space:pre-wrap;font:12.5px/1.5 var(--sans);background:var(--s);border-radius:18px;padding:12px;margin:0 0 10px;color:var(--ink)}
-        .bt-roadmap{margin-top:22px;border:1.5px dashed var(--c);border-radius:18px;padding:12px 14px}
-        .bt-roadmap strong{font-size:13.5px;color:var(--t)}
-        .bt-roadmap ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.55}
         .bt-legal{margin-top:18px;font-size:11px;line-height:1.5;color:var(--muted);text-align:center}
         .bt-legal a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 

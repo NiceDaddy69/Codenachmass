@@ -1,15 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-// Einschlafgeräusche: selbst erzeugte, endlos laufende Audiodateien (public/sounds).
+// Einschlafgeräusche: selbst erzeugte, endlos laufende Audiodateien (public/sounds),
+// erzeugt mit scripts/babytakt-sounds.py – alle auf gleiche Lautstärke am Handy eingepegelt.
 // Abgespielt über ein <audio>-Element, damit sie möglichst auch bei gesperrtem Bildschirm weiterlaufen.
 export const SOUNDS = [
-  ["rauschen", "Rauschen", "weich wie Regen"],
-  ["meer", "Meer", "Wellen zum Mitatmen"],
+  ["rauschen", "Rauschen", "gleichmäßig, wie ein Ventilator"],
   ["herzschlag", "Herzschlag", "ruhig, wie im Bauch"],
-  ["schnurren", "Schnurren", "tief und ruhig, wie eine Katze"],
-  ["sommernacht", "Sommernacht", "leise Grillen am Abend"],
-  ["spieluhr", "Spieluhr", "„Funkel, funkel, kleiner Stern“"],
+  ["schhh", "Schhh", "wie beim Beruhigen auf dem Arm"],
+  ["schlaflied", "Schlaflied", "„Guten Abend, gut’ Nacht“, ganz leise"],
+  ["regen", "Regen", "sanft und gleichmäßig"],
+  ["tief", "Tiefes Rauschen", "dunkel und ruhig, wie im Flugzeug"],
 ];
 const TIMERS = [[15, "15 Min"], [30, "30 Min"], [60, "60 Min"], [0, "Ohne Ende"]];
 const label = (id) => (SOUNDS.find((s) => s[0] === id) || [])[1] || "";

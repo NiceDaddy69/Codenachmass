@@ -435,7 +435,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [splash, setSplash] = useState(fullscreen ? "on" : "off");
   // Konto & gemeinsamer Abgleich (nur in der App-Ansicht)
   const cloud = useCloudAccount(fullscreen);
-  const push = usePush(cloud);
+  const push = usePush(cloud, napHint);
   const [syncState, setSyncState] = useState("aus");
   const [invite, setInvite] = useState(null); // Einladungscode aus dem Link
   const syncRef = useRef(null);
@@ -554,7 +554,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     kids.forEach((k) => {
       put("kid", k.id, k.id, { baby: k.baby || "", birth: k.birth || "" });
       if (k.photo) put("photo", k.id, k.id, { p: k.photo });
-      put("live", k.id, k.id, { sleepStart: k.sleepStart ?? null, feedRun: k.feedRun ?? null });
+      const nap = k.id === c.kidId && c.nap ? c.nap : {};
+      put("live", k.id, k.id, { sleepStart: k.sleepStart ?? null, feedRun: k.feedRun ?? null, ...nap });
       real(k.sleeps).forEach((x) => put("sleep", x.id, k.id, x));
       real(k.feeds).forEach((x) => put("feed", x.id, k.id, x));
       real(k.diapers).forEach((x) => put("diaper", x.id, k.id, x));
@@ -733,6 +734,10 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     else if (evening && avgBed) { nextNap = avgBed; forecast = { l: "Schlafenszeit heute", v: `ca. ${clock(avgBed)}`, s: "euer Schnitt der letzten Woche" }; }
     else { nextNap = ws; forecast = { l: "Nächstes Müdigkeitsfenster", v: `${clock(ws)} – ${clock(we)}`, s: "Orientierung nach Alter – Babytakt lernt euren Rhythmus mit jedem Tag" }; }
   }
+  // Vorhersage für die Mitteilung "wird bald müde" – der Server schickt sie 10 Minuten vorher
+  const napKey = nextNap && lastEnd ? `${Math.floor(nextNap / MIN)}|${forecast && forecast.l === "Schlafenszeit heute" ? "bed" : "nap"}|${lastEnd}` : "";
+  S.current.nap = napKey ? { napAt: Math.floor(nextNap / MIN) * MIN, napKind: napKey.split("|")[1], napFor: String(lastEnd) } : null;
+  useEffect(() => { if (syncRef.current && napKey) syncRef.current.localChanged(); }, [napKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Tipp, der gerade passt
   let nowTip;
   {
@@ -894,18 +899,33 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     setEd({ time: clock(x.t), end: x.type === "s" ? clock(x.e) : "", k: x.k, min: x.d ? Math.max(1, Math.round(x.d / MIN)) : 10, ml: x.ml || 120, food: x.food || FOODS[0], g: x.g || 50 });
   };
   const hmOf = (v) => v.split(":").map(Number);
+  // Uhrzeit dem Tag zuordnen, der am nächsten an der bisherigen Zeit liegt (auch über Mitternacht)
+  const near = (ref, v) => {
+    const [h, m] = hmOf(v);
+    return [-1, 0, 1].map((d) => at(ref, d, h, m)).reduce((a, b) => (Math.abs(b - ref) < Math.abs(a - ref) ? b : a));
+  };
   const editTimes = (x) => {
     if (!ed.time) return null;
-    const [h, m] = hmOf(ed.time);
-    const t = at(x.t, 0, h, m);
+    const t = near(x.t, ed.time);
     if (x.type !== "s") return { t };
     if (!ed.end) return null;
-    const [eh, em] = hmOf(ed.end);
-    let e = at(x.t, 0, eh, em);
+    let e = near(x.e, ed.end);
     if (e <= t) e += DAY;
+    if (e - t > DAY) e -= DAY;
     return { t, e };
   };
-  const editErr = (x) => { const r = editTimes(x); if (!r) return "Bitte eine Uhrzeit wählen."; if ((r.e || r.t) > now) return "Die Zeit liegt in der Zukunft."; return ""; };
+  const editErr = (x) => {
+    const r = editTimes(x);
+    if (!r) return "Bitte eine Uhrzeit wählen.";
+    if ((r.e || r.t) > now) return "Die Zeit liegt in der Zukunft.";
+    if (r.e && r.e - r.t > 16 * HOUR) return "So lange am Stück? Bitte die Zeiten prüfen.";
+    return "";
+  };
+  // Laufender Schlaf: Einschlafzeit nachträglich korrigieren
+  const runStart = sleepStart && ed.time && editKey === "run" ? near(sleepStart, ed.time) : null;
+  const runErr = editKey !== "run" ? "" : !runStart ? "Bitte eine Uhrzeit wählen." : runStart > now ? "Die Zeit liegt in der Zukunft." : now - runStart > 16 * HOUR ? "Das ist mehr als 16 Stunden her." : "";
+  const startRunEdit = () => { setEditKey("run"); setEd((d) => ({ ...d, time: clock(sleepStart) })); };
+  const saveRunEdit = () => { if (runErr || !runStart) return; setSleepStart(runStart); setEditKey(null); setSaved(`Einschlafzeit auf ${clock(runStart)} Uhr geändert.`); };
   const saveEdit = (x) => {
     const r = editTimes(x);
     if (!r || editErr(x)) return;
@@ -917,6 +937,51 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     else upd(setFeeds, (i) => ({ ...i, t: r.t, food: ed.food, g: ed.g }));
     setEditKey(null); setSaved("Eintrag geändert.");
   };
+  // Bearbeiten-Knopf und Formular – in allen Listen gleich (Schlaf, Essen & Windeln, Überblick)
+  const editBtn = (x) => (
+    <button className={"bt-edbtn" + (editKey === x.type + x.id ? " on" : "")} onClick={() => (editKey === x.type + x.id ? setEditKey(null) : startEdit(x))} aria-label="Eintrag bearbeiten">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+    </button>
+  );
+  const editSheet = (x) => editKey === x.type + x.id && (
+    <div className="bt-sheet bt-edit">
+      {x.type === "s" ? (
+        <div className="bt-form3">
+          <label className="half">Eingeschlafen<input type="time" value={ed.time} onChange={(e) => setEd((d) => ({ ...d, time: e.target.value }))} /></label>
+          <label className="half">Aufgewacht<input type="time" value={ed.end} onChange={(e) => setEd((d) => ({ ...d, end: e.target.value }))} /></label>
+        </div>
+      ) : (
+        <div className="bt-form3"><label>Uhrzeit<input type="time" value={ed.time} onChange={(e) => setEd((d) => ({ ...d, time: e.target.value }))} /></label></div>
+      )}
+      {x.type === "f" && (x.k === "L" || x.k === "R") && (
+        <>
+          <div className="bt-optgroup bt-gap">
+            {[["L", "Links"], ["R", "Rechts"]].map(([k, l]) => <button key={k} className={ed.k === k ? "on" : ""} onClick={() => setEd((d) => ({ ...d, k }))}>{l}</button>)}
+          </div>
+          <Step value={ed.min} unit="Min" step={1} min={1} max={90} onChange={(v) => setEd((d) => ({ ...d, min: v }))} />
+        </>
+      )}
+      {x.type === "f" && x.k === "F" && <Step value={ed.ml} unit="ml" step={10} min={10} max={400} onChange={(v) => setEd((d) => ({ ...d, ml: v }))} />}
+      {x.type === "f" && x.k === "B" && (
+        <>
+          <div className="bt-foods bt-gap">
+            {FOODS.map((f) => <button key={f} className={ed.food === f ? "on" : ""} onClick={() => setEd((d) => ({ ...d, food: f }))}>{f}</button>)}
+          </div>
+          <Step value={ed.g} unit="g" step={10} min={10} max={300} onChange={(v) => setEd((d) => ({ ...d, g: v }))} />
+        </>
+      )}
+      {x.type === "w" && (
+        <div className="bt-optgroup bt-gap">
+          {[["nass", "Pipi"], ["voll", "Stuhl"], ["beides", "Beides"]].map(([k, l]) => <button key={k} className={ed.k === k ? "on" : ""} onClick={() => setEd((d) => ({ ...d, k }))}>{l}</button>)}
+        </div>
+      )}
+      {editErr(x) && <p className="bt-hint small">{editErr(x)}</p>}
+      <div className="bt-two bt-gap">
+        <button className="bt-act soft" onClick={() => setEditKey(null)}>Abbrechen</button>
+        <button className="bt-act" disabled={!!editErr(x)} onClick={() => saveEdit(x)}>Speichern</button>
+      </div>
+    </div>
+  );
   const Step = ({ value, unit, onChange, step, min, max }) => (
     <div className="bt-stepbig small">
       <button type="button" onClick={() => onChange(Math.max(min, value - step))} aria-label={`${step} ${unit} weniger`}>–</button>
@@ -1154,7 +1219,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 <div className="bt-hub">
                   {[
                     ["todo", "To-dos", `${openToday.length} heute offen`],
-                    ["sounds", "Einschlafgeräusche", snd.playing ? soundStatus(snd) : "Rauschen, Herzschlag, Spieluhr …"],
+                    ["sounds", "Einschlafgeräusche", snd.playing ? soundStatus(snd) : "Rauschen, Herzschlag, Schhh, Schlaflied …"],
                     ["remind", "Erinnerungen", `${reminders.filter((r) => r.on).length} aktiv${napHint ? " · Schlaf-Hinweis an" : ""}`],
                     ["wehen", "Wehentracker", "für die Geburt – auch für Papa"],
                     ["tipps", "Tipps", `passend zu ${ageDat}`],
@@ -1190,7 +1255,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
               <>
                 {cloud.enabled && <BabytaktPush push={push} onAccount={() => go("baby")} />}
                 <label className="bt-switchrow">
-                  <span><strong>Hinweis vor dem nächsten Schläfchen</strong><em>Babytakt lernt euren Rhythmus und meldet sich etwa 10 Minuten vorher.</em></span>
+                  <span><strong>Hinweis vor dem nächsten Schläfchen</strong><em>Babytakt lernt euren Rhythmus und meldet sich etwa 10 Minuten vorher{push.on ? " – auch als Mitteilung aufs Handy" : ""}.</em></span>
                   <input type="checkbox" className="bt-switch" checked={napHint} onChange={() => setNapHint((v) => !v)} />
                 </label>
                 <span className="bt-cap sp">Tägliche Erinnerungen</span>
@@ -1212,7 +1277,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 </div>
                 {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
                 <p className="bt-hint small">{cloud.enabled
-                  ? push.on ? "Fällige Erinnerungen kommen als Mitteilung und stehen zusätzlich oben in der App. Der Schlaf-Hinweis erscheint nur in der geöffneten App." : "Ohne Mitteilungen erscheinen Erinnerungen oben in der App, solange Babytakt geöffnet ist."
+                  ? push.on ? "Fällige Erinnerungen und der Schlaf-Hinweis kommen als Mitteilung und stehen zusätzlich oben in der App. Nachts (22–6 Uhr) gibt es keinen Schlaf-Hinweis." : "Ohne Mitteilungen erscheinen Erinnerungen oben in der App, solange Babytakt geöffnet ist."
                   : "Erinnerungen erscheinen oben in der App, solange Babytakt geöffnet ist. Mitteilungen auch bei geschlossener App kommen im fertigen Produkt zusammen mit den Konten."}</p>
               </>
             )}
@@ -1234,6 +1299,17 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                   <span className="bt-lbl">{runLong ? "Schlaf-Timer läuft seit über 16 Std" : sleepStart ? `Schläft seit ${clock(sleepStart)}` : lastEnd && !noSleepLong ? `Wach seit ${clock(lastEnd)}` : "Bereit"}</span>
                   <strong className="bt-big bt-swap" key={sleepStart ? "s" : "w"}>{runLong ? "–" : sleepStart ? stopwatch(now - sleepStart) : lastEnd && !noSleepLong ? hm(now - lastEnd) : "–"}</strong>
                   <SleepButton />
+                  {sleepStart && !runLong && editKey !== "run" && <button className="bt-textbtn bt-runedit" onClick={startRunEdit}>Einschlafzeit ändern</button>}
+                  {sleepStart && editKey === "run" && (
+                    <div className="bt-sheet bt-edit">
+                      <div className="bt-form3"><label>Eingeschlafen um<input type="time" value={ed.time} onChange={(e) => setEd((d) => ({ ...d, time: e.target.value }))} /></label></div>
+                      {runErr && <p className="bt-hint small">{runErr}</p>}
+                      <div className="bt-two bt-gap">
+                        <button className="bt-act soft" onClick={() => setEditKey(null)}>Abbrechen</button>
+                        <button className="bt-act" disabled={!!runErr} onClick={saveRunEdit}>Speichern</button>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <button className={"bt-sndrow" + (snd.playing ? " on" : "")} onClick={() => go("sounds")}>
                   <span>♪</span><b>{snd.playing ? soundStatus(snd) : "Einschlafgeräusche"}</b><i>→</i>
@@ -1276,12 +1352,14 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
 
                 {sleepLog && (
                   <div className="bt-log">
-                    {sleepList.map((x) => (
+                    {sleepList.map((x) => ({ ...x, type: "s", t: x.s })).map((x) => (
                       <div className="bt-row" key={x.id}>
                         <span className="bt-rt">{clock(x.s)} – {clock(x.e)}</span>
                         <span className="bt-rw">{isNight(x.s) ? "Nacht" : "Schläfchen"} · {dur(x.e - x.s)}</span>
                         <Badge who={x.by} />
+                        {editBtn(x)}
                         <button className="bt-del" onClick={() => setSleeps((s) => s.filter((i) => i.id !== x.id))} aria-label="Eintrag löschen">×</button>
+                        {editSheet(x)}
                       </div>
                     ))}
                     <button className="bt-textbtn" onClick={() => setAddOpen((o) => !o)}>{addOpen ? "Abbrechen" : "+ Vergessenen Schlaf nachtragen"}</button>
@@ -1409,7 +1487,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                         <span className="bt-rt">{clock(x.t)}</span>
                         <span className="bt-rw"><b className={"bt-dot " + (x.type === "w" ? "W" : x.k)} />{x.type === "w" ? `Windel · ${DIAPER[x.k]}` : `${FEED[x.k]} · ${feedText(x)}`}</span>
                         <Badge who={x.by} />
+                        {editBtn(x)}
                         <button className="bt-del" onClick={() => (x.type === "w" ? setDiapers : setFeeds)((s) => s.filter((i) => i.id !== x.id))} aria-label="Eintrag löschen">×</button>
+                        {editSheet(x)}
                       </div>
                     ))}
                     {Object.keys(tried).length > 0 && <p className="bt-hint small">Schon probiert: {Object.keys(tried).join(", ")}</p>}
@@ -1553,49 +1633,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                               {x.type === "s" ? `${isNight(x.s) ? "Nacht" : "Schläfchen"} bis ${clock(x.e)} · ${dur(x.e - x.s)}` : x.type === "w" ? `Windel · ${DIAPER[x.k]}` : `${FEED[x.k]} · ${feedText(x)}`}
                             </span>
                             <Badge who={x.by} />
-                            <button className={"bt-edbtn" + (editKey === x.type + x.id ? " on" : "")} onClick={() => (editKey === x.type + x.id ? setEditKey(null) : startEdit(x))} aria-label="Eintrag bearbeiten">
-                              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
-                            </button>
+                            {editBtn(x)}
                             <button className="bt-del" onClick={() => (x.type === "s" ? setSleeps : x.type === "w" ? setDiapers : setFeeds)((s) => s.filter((i) => i.id !== x.id))} aria-label="Eintrag löschen">×</button>
-                            {editKey === x.type + x.id && (
-                              <div className="bt-sheet bt-edit">
-                                {x.type === "s" ? (
-                                  <div className="bt-form3">
-                                    <label className="half">Eingeschlafen<input type="time" value={ed.time} onChange={(e) => setEd((d) => ({ ...d, time: e.target.value }))} /></label>
-                                    <label className="half">Aufgewacht<input type="time" value={ed.end} onChange={(e) => setEd((d) => ({ ...d, end: e.target.value }))} /></label>
-                                  </div>
-                                ) : (
-                                  <div className="bt-form3"><label>Uhrzeit<input type="time" value={ed.time} onChange={(e) => setEd((d) => ({ ...d, time: e.target.value }))} /></label></div>
-                                )}
-                                {x.type === "f" && (x.k === "L" || x.k === "R") && (
-                                  <>
-                                    <div className="bt-optgroup bt-gap">
-                                      {[["L", "Links"], ["R", "Rechts"]].map(([k, l]) => <button key={k} className={ed.k === k ? "on" : ""} onClick={() => setEd((d) => ({ ...d, k }))}>{l}</button>)}
-                                    </div>
-                                    <Step value={ed.min} unit="Min" step={1} min={1} max={90} onChange={(v) => setEd((d) => ({ ...d, min: v }))} />
-                                  </>
-                                )}
-                                {x.type === "f" && x.k === "F" && <Step value={ed.ml} unit="ml" step={10} min={10} max={400} onChange={(v) => setEd((d) => ({ ...d, ml: v }))} />}
-                                {x.type === "f" && x.k === "B" && (
-                                  <>
-                                    <div className="bt-foods bt-gap">
-                                      {FOODS.map((f) => <button key={f} className={ed.food === f ? "on" : ""} onClick={() => setEd((d) => ({ ...d, food: f }))}>{f}</button>)}
-                                    </div>
-                                    <Step value={ed.g} unit="g" step={10} min={10} max={300} onChange={(v) => setEd((d) => ({ ...d, g: v }))} />
-                                  </>
-                                )}
-                                {x.type === "w" && (
-                                  <div className="bt-optgroup bt-gap">
-                                    {[["nass", "Pipi"], ["voll", "Stuhl"], ["beides", "Beides"]].map(([k, l]) => <button key={k} className={ed.k === k ? "on" : ""} onClick={() => setEd((d) => ({ ...d, k }))}>{l}</button>)}
-                                  </div>
-                                )}
-                                {editErr(x) && <p className="bt-hint small">{editErr(x)}</p>}
-                                <div className="bt-two bt-gap">
-                                  <button className="bt-act soft" onClick={() => setEditKey(null)}>Abbrechen</button>
-                                  <button className="bt-act" disabled={!!editErr(x)} onClick={() => saveEdit(x)}>Speichern</button>
-                                </div>
-                              </div>
-                            )}
+                            {editSheet(x)}
                           </div>
                         ))}
                         {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
@@ -2169,6 +2209,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         .bt-form3 label.half{grid-column:auto}
         .bt-row{flex-wrap:wrap}
         .bt-edit{flex-basis:100%;margin:10px 0 4px}
+        .bt .bt-textbtn.bt-runedit{margin:8px auto 0;padding:4px;font-size:12.5px}
         .bt .bt-edbtn{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:0;background:var(--s);color:var(--t);display:grid;place-items:center;cursor:pointer}
         .bt .bt-edbtn.on{background:var(--c)}
         .bt-stepbig.small{margin:12px 0 0}

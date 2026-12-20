@@ -108,7 +108,8 @@ export default function Datenschutz() {
           Geräteherstellers an (z. B. Apple, Google oder Mozilla). Die dabei erzeugte Geräteadresse,
           die zugehörigen Schlüssel und Ihre Zeitzone speichere ich bei Supabase, um Ihnen fällige
           Erinnerungen zu schicken. Der Versand läuft über meinen Hoster Vercel. Inhalt der Mitteilung
-          sind nur der Text und die Uhrzeit Ihrer Erinnerung; er wird verschlüsselt übertragen und kann
+          sind nur der Text und die Uhrzeit Ihrer Erinnerung bzw. beim Schlaf-Hinweis der Vorname Ihres
+          Kindes und die vorhergesagte Uhrzeit; er wird verschlüsselt übertragen und kann
           vom Mitteilungsdienst nicht gelesen werden. Rechtsgrundlage ist Art. 6 Abs. 1 lit. a DSGVO
           (Einwilligung über die Abfrage des Geräts). Sie können Mitteilungen jederzeit in der App oder
           in den Geräteeinstellungen ausschalten; beim Ausschalten, Abmelden oder Löschen des Kontos

@@ -125,8 +125,29 @@ def tief():
     return x * (1 + 0.06 * np.sin(2 * np.pi * 3 * t / LOOP))
 
 
-def herzschlag():
-    """Herzschlag wie im Bauch: Lub-Dub bei ca. 64 Schlägen pro Minute, mit leisem Rauschen."""
+def herzschlag_original():
+    """Herzschlag: die ursprüngliche Aufnahme (scripts/sounds-src), unverändert im Klang.
+
+    Sie besteht fast nur aus Tiefen unter 300 Hz, die ein Handylautsprecher kaum abspielt.
+    Deshalb werden Obertöne der Tiefen dazugemischt (wie bei "Bass-Verstärkern" in Handys):
+    Das Ohr hört daraus denselben tiefen Schlag heraus, auch wenn der Lautsprecher die Tiefe
+    selbst nicht wiedergibt. Über Kopfhörer bleibt der Klang fast gleich.
+    """
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sounds-src", "herzschlag-original.mp3")
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", src, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], check=True, capture_output=True).stdout
+    x = np.frombuffer(raw, dtype=np.float32).astype(float)
+    x = np.resize(x, N) if len(x) < N else x[:N]
+    low = signal.sosfiltfilt(signal.butter(4, 220 / (SR / 2), "lowpass", output="sos"), x)
+    pk = np.max(np.abs(low)) + 1e-9
+    env = np.abs(signal.hilbert(low))
+    harm = env * np.tanh(12 * low / (env + 0.02 * pk))  # fast rechteckig: viele Obertöne, Hüllkurve wie das Original
+    harm = signal.sosfiltfilt(signal.butter(4, [280 / (SR / 2), 1000 / (SR / 2)], "bandpass", output="sos"), harm)
+    g = 10 ** ((lufs(x) - 3 - phone_lufs(harm)) / 20)
+    return x + g * harm
+
+
+def herzschlag_synth():
+    """(Nicht verwendet – synthetische Variante.) Herzschlag wie im Bauch: Lub-Dub bei ca. 64 Schlägen pro Minute, mit leisem Rauschen."""
     beat = LOOP / 64  # 64 Zyklen pro Minute, genau passend zur Schleife
     out = np.zeros(N)
 
@@ -268,7 +289,7 @@ def schlaflied():
 SOUNDS = {
     "rauschen": rauschen,
     "tief": tief,
-    "herzschlag": herzschlag,
+    "herzschlag": herzschlag_original,
     "schhh": schhh,
     "regen": regen,
     "schlaflied": schlaflied,

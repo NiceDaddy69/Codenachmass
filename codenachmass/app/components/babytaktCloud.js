@@ -13,6 +13,7 @@ export const getSb = () => {
     clientP = import("@supabase/supabase-js").then(({ createClient }) => createClient(SUPA_URL, SUPA_KEY, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "babytakt-auth" },
     }));
+    clientP.catch(() => { clientP = null; }); // ohne Internet nicht geladen: beim nächsten Mal neu versuchen
   }
   return clientP;
 };
@@ -25,6 +26,19 @@ export const stable = (v) => {
 };
 const GONE = "~";
 export const itemKey = (coll, id) => `${coll}|${id}`;
+
+// Abgleich-Stand auf diesem Handy vergessen: Nach dem nächsten Anmelden gilt dann der Stand der Familie.
+// Nötig, wenn Einträge nur auf dem Handy gelöscht wurden – sonst würden sie auch bei der Familie gelöscht.
+export const forgetSync = () => {
+  try { Object.keys(window.localStorage).filter((k) => k.startsWith("babytakt-sync-")).forEach((k) => window.localStorage.removeItem(k)); } catch (e) { /* egal */ }
+};
+
+// Zuletzt bekannte Anmeldung und Familie, damit die App auch ohne Internet als verbunden startet
+const FAM = "babytakt-familie", AUTH = "babytakt-auth";
+const fam = {
+  get() { try { return window.localStorage.getItem(AUTH) ? JSON.parse(window.localStorage.getItem(FAM) || "null") : null; } catch (e) { return null; } },
+  set(user, member) { try { if (user && member) window.localStorage.setItem(FAM, JSON.stringify({ user: { id: user.id, email: user.email }, member })); else window.localStorage.removeItem(FAM); } catch (e) { /* egal */ } },
+};
 
 // ---------------------------------------------------------------- Momente-Speicher
 // Momente (Meilensteine, Tagebuch, Zähne) liegen je Kind im Gerätespeicher. Dieser kleine
@@ -65,6 +79,9 @@ export class CloudSync {
   status(s, extra) { this.state = s; this.onStatus(s, extra); }
 
   async fetchSince(since) {
+    // Ohne gültige Anmeldung liefert der Server eine leere Liste statt eines Fehlers – das darf nie als "alles gelöscht" gelten
+    const { data: auth } = await this.sb.auth.getSession();
+    if (!auth || !auth.session) throw new Error("keine Anmeldung");
     const out = [];
     for (let from = 0; ; from += 1000) {
       let q = this.sb.from("items").select("coll,id,kid_id,data,deleted,updated_at").eq("family_id", this.fid).order("updated_at", { ascending: true }).range(from, from + 999);
@@ -80,6 +97,7 @@ export class CloudSync {
   // fresh: Stand auf dem Handy verwerfen und alles von der Familie übernehmen (Beitritt, neues Handy)
   async start({ fresh = false } = {}) {
     this.startOpts = { fresh };
+    if (navigator.onLine === false) { this.status("offline"); this.retry(); return; }
     this.status("laedt");
     let rows;
     try { rows = await this.fetchSince(null); } catch (e) { this.status("offline"); this.retry(); return; }
@@ -230,32 +248,55 @@ export function useCloudAccount(enabled) {
   const [member, setMember] = useState(undefined); // { family_id, who, families: { invite_code } } | null
   const [members, setMembers] = useState([]);
   const userRef = useRef(null);
+  const loadRef = useRef(null);
+  const againRef = useRef(null);
 
   useEffect(() => {
     if (!enabled) return undefined;
     let off = null, alive = true;
-    getSb().then((c) => {
-      if (!alive) return;
+    // Ohne Internet lässt sich eine abgelaufene Anmeldung nicht erneuern. Solange sie noch auf dem
+    // Handy liegt, gilt die zuletzt bekannte weiter; beim echten Abmelden wird sie gelöscht.
+    const known = (s) => { if (s) return s.user; const f = fam.get(); return f ? f.user : null; };
+    const same = (u) => (o) => (o && u && o.id === u.id ? o : u);
+    const f0 = fam.get();
+    if (f0) { setUser(f0.user); setMember(f0.member); } // sofort verbunden zeigen, geprüft wird im Hintergrund
+    const connect = () => getSb().then((c) => {
+      if (!alive || off) return;
       setSb(c);
-      c.auth.getSession().then(({ data }) => { if (alive) setUser(data.session ? data.session.user : null); });
-      const { data } = c.auth.onAuthStateChange((_e, s) => setUser(s ? s.user : null));
+      c.auth.getSession().then(({ data }) => { if (alive) setUser(same(known(data.session))); });
+      const { data } = c.auth.onAuthStateChange((ev, s) => setUser(same(ev === "SIGNED_OUT" ? null : known(s))));
       off = () => data.subscription.unsubscribe();
-    }).catch(() => { if (alive) setUser(null); });
-    return () => { alive = false; if (off) off(); };
+    }).catch(() => { if (alive) setUser(same(known(null))); });
+    connect();
+    const online = () => { if (!off) connect(); };
+    window.addEventListener("online", online);
+    return () => { alive = false; window.removeEventListener("online", online); if (off) off(); };
   }, [enabled]);
 
   const loadMember = useCallback(async () => {
+    if (!sb && userRef.current) return null; // Verbindung wird noch aufgebaut
     if (!sb || !userRef.current) { setMember(null); setMembers([]); return null; }
     const { data, error } = await sb.from("family_members").select("family_id, who, families(invite_code, created_at)").eq("user_id", userRef.current.id).order("joined_at", { ascending: true }).limit(1);
-    if (error) { setMember((m) => (m === undefined ? null : m)); return null; }
+    const { data: auth } = await sb.auth.getSession();
+    if (error || !auth || !auth.session) {
+      // Kein Internet: mit der zuletzt bekannten Familie weitermachen und es gleich noch einmal versuchen
+      const f = fam.get();
+      setMember((m) => m || (f && userRef.current && f.user.id === userRef.current.id ? f.member : null));
+      clearTimeout(againRef.current);
+      againRef.current = setTimeout(() => { if (userRef.current) loadRef.current(); }, 15000);
+      return null;
+    }
     const m = data && data[0] ? data[0] : null;
-    setMember(m);
+    setMember((o) => (o && m && stable(o) === stable(m) ? o : m));
+    fam.set(userRef.current, m);
     if (m) {
       const r = await sb.from("family_members").select("user_id, who, joined_at").eq("family_id", m.family_id).order("joined_at", { ascending: true });
       setMembers(r.data || []);
     } else setMembers([]);
     return m;
   }, [sb]);
+  loadRef.current = loadMember;
+  useEffect(() => () => clearTimeout(againRef.current), []);
 
   useEffect(() => {
     userRef.current = user || null;
@@ -296,11 +337,12 @@ export function useCloudAccount(enabled) {
     await sb.from("family_members").update({ who }).eq("family_id", member.family_id).eq("user_id", user.id);
     loadMember();
   };
-  const signOut = async () => { await sb.auth.signOut(); setMember(null); setMembers([]); };
+  const signOut = async () => { await sb.auth.signOut(); fam.set(null); setMember(null); setMembers([]); };
   const deleteAccount = async () => {
     const { error } = await sb.rpc("delete_my_account");
     if (error) throw error;
     await sb.auth.signOut();
+    fam.set(null);
     setMember(null); setMembers([]);
   };
 

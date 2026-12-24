@@ -5,8 +5,9 @@ import { useBabySounds, SoundPanel, soundStatus } from "./BabytaktSounds";
 import BabytaktWehen from "./BabytaktWehen";
 import BabytaktMomente from "./BabytaktMomente";
 import { useFx, FxLayer } from "./BabytaktFx";
-import { useCloudAccount, CloudSync, momenteStore, itemKey, stable } from "./babytaktCloud";
+import { useCloudAccount, CloudSync, momenteStore, itemKey, stable, forgetSync } from "./babytaktCloud";
 import BabytaktKonto from "./BabytaktKonto";
+import BabytaktStart from "./BabytaktStart";
 import BabytaktPush, { usePush } from "./BabytaktPush";
 
 /* Muster-Produkt „Babytakt“: Schlaf- und Ess-Tracker mit passenden Tipps, Soforthilfe und Bericht
@@ -273,10 +274,10 @@ const kidOrder = (id) => (id === "k1" ? 0 : parseInt(String(id).slice(1), 36) ||
 
 // Speichern auf dem Gerät – ohne Konto, ohne Server. Schlägt das fehl (privates Fenster,
 // gesperrter Speicher), läuft die App einfach ohne Speichern weiter.
-const STORE = "babytakt-v1";
-const load = () => { try { const v = window.localStorage.getItem(STORE); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
-const store = (v) => { try { window.localStorage.setItem(STORE, JSON.stringify(v)); return true; } catch (e) { return false; } };
-const wipe = () => { try { window.localStorage.removeItem(STORE); } catch (e) { /* egal */ } };
+// Die Musterseite hat einen eigenen Speicher, damit dort nichts an echten Einträgen ändert.
+const APP_STORE = "babytakt-v1", MUSTER_STORE = "babytakt-muster-v1";
+const load = (key) => { try { const v = window.localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+const store = (key, v) => { try { window.localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } };
 
 // Eine realistische Woche Beispieldaten, passend zur aktuellen Uhrzeit
 function sampleData(now) {
@@ -351,7 +352,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   // In der App-Ansicht ohne Namen bleibt die Zeile leer, im Muster steht der Platzhalter.
   const [name, setName] = useState(initialName ? initialName.slice(0, 30) : fullscreen ? null : "[Dein Name]");
   const byText = name ? `mit ${name}` : "";
+  const STORE = fullscreen ? APP_STORE : MUSTER_STORE;
   const [tab, setTab] = useState("schlaf");
+  const [setup, setSetup] = useState(null); // Einrichtung beim ersten Öffnen: "kind" | "wer" | "konto" | null = fertig
   const [now, setNow] = useState(null);
   // Profil
   const [baby, setBaby] = useState("Mila");
@@ -381,7 +384,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [photo, setPhoto] = useState(null); // Foto vom Baby, verkleinert, nur auf dem Gerät
   const [nightBottle, setNightBottle] = useState(false);
   const [greetPick, setGreetPick] = useState(0);
-  const [kidId, setKidId] = useState("k1"); // aktives Kind
+  const [kidId, setKidId] = useState(fullscreen ? "k1" : "muster"); // aktives Kind
   const [others, setOthers] = useState([]); // weitere Kinder (gespeicherte Stände)
   const [kidConfirm, setKidConfirm] = useState(null);
   const [reminders, setReminders] = useState([]);
@@ -464,14 +467,14 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
       if (keep) setName(keep.slice(0, 30));
     } catch (e) { if (f) setName(f.slice(0, 30)); }
     const t = Date.now();
-    const v = load();
+    const v = load(STORE);
     if (v && Array.isArray(v.sleeps)) {
-      setBaby(v.baby ?? "Mila"); setBirth(v.birth || isoDate(t - 162 * DAY)); setBy(v.by || "papa");
+      setBaby(v.baby ?? "Mila"); setBirth(v.birth || (v.setup ? "" : isoDate(t - 162 * DAY))); setSetup(fullscreen ? v.setup || null : null); setBy(v.by || "papa");
       setSleeps(v.sleeps); setSleepStart(v.sleepStart ?? null); setFeeds(v.feeds || []); setDiapers(v.diapers || []);
       setFeedRun(v.feedRun ?? null); setFav(v.fav || {}); setDone(v.done || {}); setIsSample(!!v.isSample);
       setTodos(Array.isArray(v.todos) ? v.todos : sampleTodos(t));
       setNight(!!v.night); setPhoto(v.photo || null); setSampleDay(v.sampleDay || null); setLastSeen(v.lastSeen || null);
-      setKidId(v.kidId || "k1"); setOthers(Array.isArray(v.others) ? v.others : []);
+      setKidId(v.kidId || kidId); setOthers(Array.isArray(v.others) ? v.others : []);
       setReminders(Array.isArray(v.reminders) ? v.reminders : sampleReminders()); setNapHint(v.napHint !== false); setRemDone(v.remDone || {});
       setGrowth(Array.isArray(v.growth) ? v.growth : v.isSample ? sampleGrowth(new Date(`${v.birth || isoDate(t - 162 * DAY)}T00:00:00`).getTime(), t) : []);
       // Beispielwoche von gestern? Dann frisch erzeugen, eigene Einträge bleiben erhalten.
@@ -481,6 +484,13 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         if (!v.sleepStart || t - v.sleepStart > 16 * HOUR) setSleepStart(d.running);
         setTodos([...sampleTodos(t), ...own(v.todos)]); setSampleDay(isoDate(t));
       }
+    } else if (fullscreen) {
+      // Erster Start: leer beginnen und kurz einrichten
+      forgetSync();
+      setBaby(""); setBirth(""); setIsSample(false);
+      setReminders(sampleReminders().map((r) => ({ ...r, on: false })));
+      let hasInv = !!inv; try { hasInv = hasInv || !!window.localStorage.getItem("babytakt-einladung"); } catch (e) { /* egal */ }
+      setSetup(hasInv ? "konto" : "kind");
     } else fillSample(t);
     // Begrüßung: bei jedem Öffnen eine andere als beim letzten Mal
     let pick = Math.floor(Math.random() * 1000);
@@ -501,16 +511,37 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   // Jede Änderung sofort auf dem Gerät sichern
   useEffect(() => {
     if (!ready) return;
-    setPersist(store({ baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen, kidId, others, reminders, napHint, remDone }));
+    setPersist(store(STORE, { setup, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen, kidId, others, reminders, napHint, remDone }));
     if (syncRef.current) syncRef.current.localChanged();
-  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen, kidId, others, reminders, napHint, remDone]);
+  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen, kidId, others, reminders, napHint, remDone, setup]);
   const resetTo = (kind) => {
-    wipe();
     if (kind === "leer") {
+      // Ohne Verbindung zur Familie nur hier löschen – beim nächsten Anmelden gilt wieder der Stand der Familie
+      if (!cloud.member) forgetSync();
       setSleeps([]); setSleepStart(null); setFeeds([]); setDiapers([]); setFeedRun(null); setDone({}); setTodos([]); setGrowth([]); setLastSeen(null); setIsSample(false);
-    } else fillSample(Date.now());
-    setConfirm(null); setSaved(kind === "leer" ? "Alles gelöscht. Ihr startet mit einem leeren Babytakt." : "Beispielwoche geladen.");
+    } else if (!fullscreen) fillSample(Date.now());
+    setConfirm(null); setSaved(kind === "leer" ? "Alle Einträge gelöscht." : "Beispielwoche geladen.");
   };
+  // Von der Beispielwoche zum eigenen Babytakt; selbst eingetragene Einträge bleiben erhalten
+  const startOwn = () => {
+    dropSample();
+    if (baby === "Mila") { setBaby(""); setBirth(""); }
+    setTab("schlaf"); setNight(false); setSetup("kind");
+  };
+  // Hintergrund-Teil anmelden, damit die App auch ohne Internet startet
+  useEffect(() => {
+    if (!fullscreen || process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return undefined;
+    const t = setTimeout(async () => {
+      try {
+        await navigator.serviceWorker.register("/babytakt-sw.js", { scope: "/babytakt" });
+        const reg = await navigator.serviceWorker.ready;
+        const urls = performance.getEntriesByType("resource").map((r) => new URL(r.name)).filter((u) => u.origin === window.location.origin).map((u) => u.pathname);
+        const fuer = new URLSearchParams(window.location.search).get("fuer");
+        reg.active.postMessage({ type: "sichern", urls: [...new Set(urls)], page: `/babytakt${fuer ? `?fuer=${encodeURIComponent(fuer)}` : ""}`, sparen: !!(navigator.connection && navigator.connection.saveData) });
+      } catch (e) { /* ohne Hintergrund-Teil läuft die App normal weiter */ }
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [fullscreen]);
   useEffect(() => {
     const iv = setInterval(() => setNow(Date.now()), sleepStart || feedRun ? 1000 : 20000);
     return () => clearInterval(iv);
@@ -651,7 +682,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const months = Math.floor(ageDays / 30.44);
   const ag = ageGroup(months);
   const A = AGES[ag];
-  const ageText = months < 1 ? `${Math.floor(ageDays / 7)} Wochen` : `${months} ${months === 1 ? "Monat" : "Monate"}`;
+  const unborn = !!(now && birthTs && birthTs > now);
+  const ageText = unborn ? "bald da" : months < 1 ? `${Math.floor(ageDays / 7)} Wochen` : `${months} ${months === 1 ? "Monat" : "Monate"}`;
   const ageDat = months < 1 ? `${Math.floor(ageDays / 7)} Wochen` : `${months} ${months === 1 ? "Monat" : "Monaten"}`;
   const babyName = baby.trim() || "Euer Baby";
 
@@ -659,7 +691,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const completed = [-6, -5, -4, -3, -2, -1];
   let sleep24 = 0, naps24 = 0, longest24 = 0, lastEnd = null;
   const week = [];
-  let avgTotal = 0, avgDay = 0, avgBed = null, avgLong = 0, avgNap = 0;
+  let avgTotal = 0, avgDay = 0, avgBed = null, avgLong = 0, avgNap = 0, sleepDays = 0;
   if (now) {
     const from = now - DAY;
     sleeps.forEach((x) => {
@@ -675,7 +707,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
       all.forEach((x) => { const o = overlap(x.s, x.e, a, b); if (isNight(x.s)) night += o; else day += o; });
       week.push({ l: d === 0 ? "Heute" : ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][new Date(a).getDay()], night: night / HOUR, day: day / HOUR, today: d === 0 });
     }
-    const done6 = week.slice(0, 6);
+    const done6 = week.slice(0, 6).filter((w) => w.night + w.day > 0); // nur Tage mit Einträgen
+    sleepDays = done6.length;
     avgTotal = avg(done6.map((w) => w.night + w.day));
     avgDay = avg(done6.map((w) => w.day));
     const beds = [], longs = [];
@@ -771,7 +804,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const lastAny = feeds.reduce((a, f) => (!a || f.t + f.d > a.t + a.d ? f : a), null);
   const lastStill = feeds.filter((f) => f.k === "L" || f.k === "R").sort((a, b) => b.t - a.t)[0];
   const nextSide = !feedRun && lastStill ? (lastStill.k === "L" ? "rechts" : "links") : null;
-  let feedsPerDay = 0, avgInt = 0, sideL = 50, bottleAvg = 0, wetToday = 0, fullToday = 0, wetAvg = 0;
+  let feedsPerDay = 0, avgInt = 0, bottleAvg = 0, wetToday = 0, fullToday = 0, wetAvg = 0, feedDays = 0, wetDays = 0, leftN = 0, rightN = 0;
   const tried = {};
   feeds.filter((f) => f.k === "B").sort((a, b) => a.t - b.t).forEach((f) => { if (!tried[f.food]) tried[f.food] = f.t; });
   if (now) {
@@ -779,15 +812,15 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     completed.forEach((d) => {
       const a = at(now, d, 0, 0), b = a + DAY;
       const day = feeds.filter((f) => milk(f) && f.t >= a && f.t < b).sort((p, q) => p.t - q.t);
-      counts.push(day.length);
+      if (day.length) counts.push(day.length);
       const dayOnly = day.filter((f) => !isNight(f.t));
       for (let i = 1; i < dayOnly.length; i++) ints.push(dayOnly[i].t - dayOnly[i - 1].t);
-      wets.push(diapers.filter((x) => x.t >= a && x.t < b && x.k !== "voll").length);
+      const dia = diapers.filter((x) => x.t >= a && x.t < b);
+      if (dia.length) wets.push(dia.filter((x) => x.k !== "voll").length);
     });
-    feedsPerDay = avg(counts); avgInt = avg(ints); wetAvg = avg(wets);
+    feedsPerDay = avg(counts); avgInt = avg(ints); wetAvg = avg(wets); feedDays = counts.length; wetDays = wets.length;
     const week7 = feeds.filter((f) => f.t >= now - 7 * DAY);
-    const l = week7.filter((f) => f.k === "L").length, r = week7.filter((f) => f.k === "R").length;
-    sideL = l + r ? Math.round((l / (l + r)) * 100) : 50;
+    leftN = week7.filter((f) => f.k === "L").length; rightN = week7.filter((f) => f.k === "R").length;
     bottleAvg = avg(week7.filter((f) => f.k === "F").map((f) => f.ml));
     const t0 = at(now, 0, 0, 0);
     wetToday = diapers.filter((x) => x.t >= t0 && x.k !== "voll").length;
@@ -1050,14 +1083,19 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   );
 
   // ---------- Bericht
+  const tage = (n) => `${n} ${n === 1 ? "Tag" : "Tage"} mit Einträgen`;
   const report = now ? [
     `Babytakt-Bericht für ${babyName} (${ageText}) · ${dateDE(at(now, -6, 0, 0))}–${dateDE(at(now, -1, 0, 0))}`,
     "",
-    `Schlaf: Ø ${num(avgTotal)} Std pro Tag, davon Ø ${num(avgDay)} Std tagsüber. Abends eingeschlafen Ø ${avgBed ? clock(avgBed) : "–"} Uhr, längste Phase nachts Ø ${hm(avgLong)}.`,
-    `Mahlzeiten: Ø ${num(feedsPerDay)} Milchmahlzeiten pro Tag, tagsüber etwa alle ${hm(avgInt)}. Stillen links ${sideL} % / rechts ${100 - sideL} %${bottleAvg ? `, Fläschchen Ø ${Math.round(bottleAvg)} ml` : ""}.`,
+    sleepDays
+      ? `Schlaf (${tage(sleepDays)}): ${[`Ø ${num(avgTotal)} Std pro Tag`, avgDay ? `davon Ø ${num(avgDay)} Std tagsüber` : "", avgBed ? `abends eingeschlafen Ø ${clock(avgBed)} Uhr` : "", avgLong ? `längste Phase nachts Ø ${hm(avgLong)}` : ""].filter(Boolean).join(", ")}.`
+      : `Schlaf: ${sleeps.length ? "noch kein ganzer Tag eingetragen" : "noch keine Einträge"}.`,
+    feedDays || leftN + rightN || bottleAvg
+      ? `Mahlzeiten${feedDays ? ` (${tage(feedDays)})` : ""}: ${[feedDays ? `Ø ${num(feedsPerDay)} Milchmahlzeiten pro Tag` : "noch kein ganzer Tag eingetragen", avgInt ? `tagsüber etwa alle ${hm(avgInt)}` : "", leftN + rightN ? `gestillt ${leftN}× links, ${rightN}× rechts` : "", bottleAvg ? `Fläschchen Ø ${Math.round(bottleAvg)} ml` : ""].filter(Boolean).join(", ")}.`
+      : "Mahlzeiten: noch keine Einträge.",
     `Beikost: ${Object.keys(tried).length ? Object.entries(tried).map(([f, t]) => `${f} (seit ${dateDE(t)})`).join(", ") : "noch nicht begonnen"}.`,
-    `Windeln: Ø ${num(wetAvg)} Pipi-Windeln pro Tag.`,
-    `Wachstum: ${lastG ? `${num(lastG.g / 1000, 2)} kg (${dateDE(lastG.t)})` : "–"}${lastCm ? `, ${num(lastCm.cm)} cm (${dateDE(lastCm.t)})` : ""}.`,
+    wetDays ? `Windeln (${tage(wetDays)}): Ø ${num(wetAvg)} Pipi-Windeln pro Tag.` : `Windeln: ${diapers.length ? "noch kein ganzer Tag eingetragen" : "noch keine Einträge"}.`,
+    `Wachstum: ${lastG ? `${num(lastG.g / 1000, 2)} kg (${dateDE(lastG.t)})` : lastCm ? "" : "noch keine Messung"}${lastG && lastCm ? ", " : ""}${lastCm ? `${num(lastCm.cm)} cm (${dateDE(lastCm.t)})` : ""}.`,
   ].join("\n") : "";
   const copyReport = async () => {
     try { await navigator.clipboard.writeText(report); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (e) { /* Kopieren nicht erlaubt */ }
@@ -1114,7 +1152,13 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
       )}
 
       {/* ======================= NACHTMODUS ======================= */}
-      {nightOn && (
+      {setup && now && (
+        <BabytaktStart step={setup} setStep={setSetup} baby={baby} setBaby={setBaby} birth={birth} setBirth={(v) => { setBirth(v); setTipAge(null); }}
+          today={isoDate(now)} maxBirth={isoDate(now + 300 * DAY)} by={by} setBy={setBy} cloud={cloud} syncState={syncState} invite={invite}
+          konto={{ fuerName: name, onCreate: startFamily, onJoin: joinFamily, onLeave: leaveCloud }}
+          onDone={() => { setSetup(null); go("schlaf"); }} onSample={() => { fillSample(Date.now()); setSetup(null); go("schlaf"); }} />
+      )}
+      {!setup && nightOn && (
         <div className="bt-night">
           <div className="bt-ntop">
             {photo ? <Avatar size={34} /> : <BabytaktLogo size={30} />}
@@ -1188,7 +1232,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         </div>
       )}
 
-      {!nightOn && (
+      {!setup && !nightOn && (
         <>
           <div className="bt-top">
             <div className="bt-brand">
@@ -1204,6 +1248,12 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
 
           <div className="bt-body" id="bt-body">
             {!now && tab !== "tipps" && tab !== "sos" && <p className="bt-hint">Wird geladen …</p>}
+            {now && fullscreen && isSample && (
+              <div className="bt-sample">
+                <p>Ihr seht gerade Beispieldaten.</p>
+                <button className="bt-act" onClick={startOwn}>Mit eurem Baby starten</button>
+              </div>
+            )}
             {now && Banners}
             {MEHR_TABS.includes(tab) && (
               <div className="bt-subhead">
@@ -1329,7 +1379,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
 
                 <div className="bt-kpis">
                   <div><strong>{num(sleep24 / HOUR)} Std</strong><span>letzte 24 Std</span></div>
-                  <div><strong>{num(avgTotal)} Std</strong><span>Ø pro Tag</span></div>
+                  <div><strong>{sleepDays ? `${num(avgTotal)} Std` : "–"}</strong><span>Ø pro Tag</span></div>
                   <div><strong>{avgBed ? clock(avgBed) : "–"}</strong><span>abends Ø</span></div>
                 </div>
 
@@ -1471,9 +1521,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
 
                 <div className="bt-kpis">
-                  <div><strong>{num(feedsPerDay)}</strong><span>Mahlzeiten pro Tag</span></div>
+                  <div><strong>{feedDays ? num(feedsPerDay) : "–"}</strong><span>Mahlzeiten pro Tag</span></div>
                   <div><strong>{avgInt ? hm(avgInt) : "–"}</strong><span>Abstand tagsüber</span></div>
-                  <div><strong>{num(wetAvg)}</strong><span>Pipi-Windeln pro Tag</span></div>
+                  <div><strong>{wetDays ? num(wetAvg) : "–"}</strong><span>Pipi-Windeln pro Tag</span></div>
                 </div>
 
                 <div className="bt-links">
@@ -1881,9 +1931,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 </div>
                 <div className="bt-form">
                   <label>Name<input value={baby} maxLength={20} onChange={(e) => setBaby(e.target.value)} /></label>
-                  <label>Geburtstag<input type="date" value={birth} max={isoDate(now)} onChange={(e) => { setBirth(e.target.value); setTipAge(null); }} /></label>
+                  <label>Geburtstag<input type="date" value={birth} max={isoDate(now + 300 * DAY)} onChange={(e) => { setBirth(e.target.value); setTipAge(null); }} /></label>
                 </div>
-                <p className="bt-hint small">{babyName} ist {ageText} alt. Hinweise und Tipps passen sich automatisch an.</p>
+                <p className="bt-hint small">{unborn ? `${babyName} ist bald da. Passt das Datum nach der Geburt an.` : `${babyName} ist ${ageText} alt.`} Hinweise und Tipps passen sich automatisch an.</p>
 
                 {!cloud.member && (
                   <>
@@ -1904,18 +1954,22 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 <span className="bt-cap sp">Eure Daten</span>
                 <p className="bt-hint small">
                   {cloud.member
-                    ? "Eure Einträge werden verschlüsselt übertragen, auf einem Server in Frankfurt gespeichert und mit eurer Familie geteilt. Eine Kopie liegt auf diesem Handy, damit alles auch ohne Internet funktioniert. Wehen, Einschlafgeräusche und eure Einstellungen bleiben nur auf diesem Handy."
+                    ? "Eure Einträge werden verschlüsselt übertragen, auf einem Server in Frankfurt gespeichert und mit eurer Familie geteilt. Eine Kopie liegt auf diesem Handy, damit ihr auch ohne Internet eintragen könnt. Wehen, Einschlafgeräusche und eure Einstellungen bleiben nur auf diesem Handy."
                     : persist ? "Alles wird automatisch auf diesem Handy gespeichert – ohne Konto wird nichts übertragen." : "Speichern ist in diesem Browser gerade nicht möglich (z. B. im privaten Modus)."}
                   {isSample ? " Gerade seht ihr eine Beispielwoche." : ""}
                 </p>
                 {confirm ? (
                   <div className="bt-sheet">
-                    <p className="bt-hint">{confirm === "leer" ? "Wirklich alle Einträge löschen?" : "Eure Einträge durch die Beispielwoche ersetzen?"}</p>
+                    <p className="bt-hint">{confirm === "leer"
+                      ? <>Schlaf, Essen, Windeln und Wachstum von {babyName} sowie alle To-dos löschen? {cloud.member && <strong>{cloud.members.length > 1 ? "Das löscht sie für die ganze Familie, auch auf den anderen Handys. " : "Das löscht sie auch auf dem Server. "}</strong>}Das lässt sich nicht rückgängig machen. Momente, Erinnerungen und Profil bleiben.</>
+                      : "Eure Einträge durch die Beispielwoche ersetzen?"}</p>
                     <div className="bt-two">
                       <button className="bt-act soft" onClick={() => setConfirm(null)}>Abbrechen</button>
-                      <button className="bt-act" onClick={() => resetTo(confirm)}>{confirm === "leer" ? "Ja, löschen" : "Ja, ersetzen"}</button>
+                      <button className="bt-act" onClick={() => resetTo(confirm)}>{confirm !== "leer" ? "Ja, ersetzen" : cloud.member && cloud.members.length > 1 ? "Für alle löschen" : "Ja, löschen"}</button>
                     </div>
                   </div>
+                ) : fullscreen ? (
+                  <button className="bt-act soft bt-gap" onClick={isSample ? startOwn : () => setConfirm("leer")}>{isSample ? "Mit eurem Baby starten" : "Alle Einträge löschen"}</button>
                 ) : (
                   <div className="bt-two">
                     <button className="bt-act" onClick={() => setConfirm("leer")}>Leer starten</button>
@@ -1925,7 +1979,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
 
                 <p className="bt-legal">
-                  Muster von <a href="/muster/babytakt">Code nach Maß</a> · Orientierungswerte, kein medizinischer Rat ·{" "}
+                  {!fullscreen && <>Muster von <a href="/muster/babytakt">Code nach Maß</a> · </>}Orientierungswerte, kein medizinischer Rat ·{" "}
                   <a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a>
                 </p>
               </>
@@ -2120,6 +2174,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
 
         .bt-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
         .bt-report{white-space:pre-wrap;font:12.5px/1.5 var(--sans);background:var(--s);border-radius:18px;padding:12px;margin:0 0 10px;color:var(--ink)}
+        .bt-sample{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--s);border-radius:18px;padding:10px 12px;margin:2px 0 14px}
+        .bt-sample p{font-size:13px;line-height:1.4;color:var(--ink);margin:0}
+        .bt .bt-sample .bt-act{width:auto;flex-shrink:0;padding:10px 14px;font-size:13px}
         .bt-legal{margin-top:18px;font-size:11px;line-height:1.5;color:var(--muted);text-align:center}
         .bt-legal a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 

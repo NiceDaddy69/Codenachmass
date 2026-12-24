@@ -78,6 +78,8 @@ export default function Datenschutz() {
           Ihre E-Mail-Adresse (für die Anmeldung per Code), Ihre Rolle in der Familie (z. B. Mama oder
           Papa) sowie die oben genannten Einträge zu Ihrem Kind einschließlich Fotos. Wehen,
           Einschlafgeräusche und persönliche Einstellungen bleiben auch mit Konto nur auf Ihrem Gerät.
+          Damit die App auch ohne Internet startet, legt sie außerdem ihre Programmdateien und
+          Einschlafgeräusche auf Ihrem Gerät ab.
           Die Einträge sehen ausschließlich die Personen, die Sie über Ihren Einladungslink in Ihre
           Familie aufnehmen.
         </p>

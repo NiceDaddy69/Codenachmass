@@ -105,6 +105,14 @@ export default function Datenschutz() {
           bleibt auf Ihrem Gerät, bis Sie sie in der App oder über die Browsereinstellungen entfernen.
         </p>
         <p style={P}>
+          <strong>Kauf von Babytakt.</strong> Der Verkauf läuft über Digistore24 (Digistore24 GmbH), dort
+          geben Sie Ihre Zahlungsdaten ein. Digistore24 meldet mir Ihre E-Mail-Adresse, die Bestellnummer,
+          die Produktnummer, die Nummer der Zahlung und ob der Kauf bezahlt, zurückgegeben oder
+          zurückgebucht wurde. Damit schalte ich den Zugang für Ihre Familie frei. Diese Angaben speichere
+          ich bei Supabase; sie bleiben auch nach dem Löschen des Kontos gespeichert, damit Sie Ihren Kauf
+          weiter nutzen können. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Erfüllung des Vertrags).
+        </p>
+        <p style={P}>
           <strong>Mitteilungen aufs Handy (optional, nur mit Konto).</strong> Wenn Sie unter
           „Erinnerungen“ Mitteilungen einschalten, meldet sich Ihr Browser beim Mitteilungsdienst Ihres
           Geräteherstellers an (z. B. Apple, Google oder Mozilla). Die dabei erzeugte Geräteadresse,

@@ -231,6 +231,10 @@ const ERR = {
   invite_not_found: "Diesen Einladungscode gibt es nicht (mehr). Bitte lass dir einen neuen Link schicken.",
   family_full: "In dieser Familie sind schon 6 Personen.",
   not_signed_in: "Bitte melde dich zuerst an.",
+  kein_kauf: "Zu deiner E-Mail-Adresse haben wir noch keinen Kauf gefunden.",
+  kauf_unbekannt: "Bestellnummer und E-Mail passen zu keinem Kauf. Beides steht in der Bestellbestätigung von Digistore24.",
+  kauf_vergeben: "Dieser Kauf wird schon genutzt. Lass dir von deiner Familie den Einladungslink schicken.",
+  kauf_zu_viele: "Zu viele Versuche. Bitte warte eine Stunde und probiere es dann noch einmal.",
 };
 export const errText = (e) => {
   const m = (e && (e.message || e.error_description || String(e))) || "";

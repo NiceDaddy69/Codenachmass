@@ -9,6 +9,8 @@ import { useCloudAccount, CloudSync, momenteStore, itemKey, stable, forgetSync }
 import BabytaktKonto from "./BabytaktKonto";
 import BabytaktStart from "./BabytaktStart";
 import BabytaktPush, { usePush } from "./BabytaktPush";
+import BabytaktSperre from "./BabytaktSperre";
+import { useZugang } from "./babytaktZugang";
 
 /* Muster-Produkt „Babytakt“: Schlaf- und Ess-Tracker mit passenden Tipps, Soforthilfe und Bericht
    für Eltern im ersten Jahr. Läuft komplett im Browser: Einträge werden nur auf diesem Gerät gespeichert
@@ -438,6 +440,14 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [splash, setSplash] = useState(fullscreen ? "on" : "off");
   // Konto & gemeinsamer Abgleich (nur in der App-Ansicht)
   const cloud = useCloudAccount(fullscreen);
+  // Zugang nur mit Kauf. Wer die App schon vorher auf dem Handy genutzt hat, nutzt sie dort weiter.
+  const zugang = useZugang(cloud, () => {
+    const v = load(APP_STORE);
+    if (!v || !Array.isArray(v.sleeps)) return false;
+    const own = [v, ...(v.others || [])].some((k) => ["sleeps", "feeds", "diapers", "growth"].some((c) => (k[c] || []).some((x) => x && !x.ex)));
+    return own || (!v.setup && !v.isSample);
+  });
+  const zu = zugang.stand !== "offen";
   const push = usePush(cloud, napHint);
   const [syncState, setSyncState] = useState("aus");
   const [invite, setInvite] = useState(null); // Einladungscode aus dem Link
@@ -642,7 +652,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     setOthers(list.filter((k) => k !== active).map(toKid));
   };
   useEffect(() => {
-    if (!ready || !cloud.sb || !cloud.member) return undefined;
+    if (!ready || !cloud.sb || !cloud.member || zu) return undefined; // ohne Zugang ruht der Abgleich, nichts geht verloren
     const sync = new CloudSync(cloud.sb, cloud.member.family_id, { getItems: toItems, applyItems, onStatus: setSyncState });
     const fresh = freshRef.current || (!sync.known && !createdRef.current);
     freshRef.current = false; createdRef.current = false;
@@ -650,7 +660,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     sync.start({ fresh });
     const unsub = momenteStore.subscribe((_k, _d, from) => { if (from === "ui") sync.localChanged(); });
     return () => { unsub(); sync.stop(); if (syncRef.current === sync) syncRef.current = null; setSyncState("aus"); };
-  }, [ready, cloud.sb, cloud.member && cloud.member.family_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, cloud.sb, cloud.member && cloud.member.family_id, zu]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const w = cloud.member && cloud.member.who; if (w === "papa" || w === "mama") setBy(w); }, [cloud.member && cloud.member.who]); // eslint-disable-line react-hooks/exhaustive-deps
   // Beispieldaten entfernen, bevor echte Daten mit der Familie geteilt werden
   const dropSample = () => {
@@ -661,10 +671,11 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     [kidId, ...others.map((k) => k.id)].forEach((id) => { const m = momenteStore.get(id); if (m) momenteStore.set(id, { miles: own(m.miles), diary: own(m.diary), teeth: m.teeth || {} }, "cloud"); });
   };
   const startFamily = async (who) => { dropSample(); createdRef.current = true; try { await cloud.createFamily(who); } catch (e) { createdRef.current = false; throw e; } };
+  const dropInvite = () => { setInvite(null); try { window.localStorage.removeItem("babytakt-einladung"); } catch (e) { /* egal */ } };
   const joinFamily = async (code, who) => {
     freshRef.current = true;
     try { await cloud.joinFamily(code, who); } catch (e) { freshRef.current = false; throw e; }
-    setInvite(null); try { window.localStorage.removeItem("babytakt-einladung"); } catch (e) { /* egal */ }
+    dropInvite();
   };
   const leaveCloud = async (kind) => {
     const sync = syncRef.current;
@@ -1151,14 +1162,16 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         </div>
       )}
 
+      {zu && now && <BabytaktSperre zugang={zugang} cloud={cloud} by={by} invite={invite} onNoInvite={dropInvite} konto={{ fuerName: name, onCreate: startFamily, onJoin: joinFamily, onLeave: leaveCloud }} />}
+
       {/* ======================= NACHTMODUS ======================= */}
-      {setup && now && (
+      {!zu && setup && now && (
         <BabytaktStart step={setup} setStep={setSetup} baby={baby} setBaby={setBaby} birth={birth} setBirth={(v) => { setBirth(v); setTipAge(null); }}
           today={isoDate(now)} maxBirth={isoDate(now + 300 * DAY)} by={by} setBy={setBy} cloud={cloud} syncState={syncState} invite={invite}
-          konto={{ fuerName: name, onCreate: startFamily, onJoin: joinFamily, onLeave: leaveCloud }}
+          konto={{ fuerName: name, onCreate: startFamily, onJoin: joinFamily, onLeave: leaveCloud, zugang }}
           onDone={() => { setSetup(null); go("schlaf"); }} onSample={() => { fillSample(Date.now()); setSetup(null); go("schlaf"); }} />
       )}
-      {!setup && nightOn && (
+      {!zu && !setup && nightOn && (
         <div className="bt-night">
           <div className="bt-ntop">
             {photo ? <Avatar size={34} /> : <BabytaktLogo size={30} />}
@@ -1232,7 +1245,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         </div>
       )}
 
-      {!setup && !nightOn && (
+      {!zu && !setup && !nightOn && (
         <>
           <div className="bt-top">
             <div className="bt-brand">
@@ -1892,7 +1905,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 {cloud.enabled && (
                   <>
                     <span className="bt-cap">Gemeinsam tracken</span>
-                    <BabytaktKonto cloud={cloud} syncState={syncState} by={by} invite={invite} fuerName={name} onCreate={startFamily} onJoin={joinFamily} onLeave={leaveCloud} />
+                    <BabytaktKonto cloud={cloud} syncState={syncState} by={by} invite={invite} fuerName={name} zugang={zugang} onCreate={startFamily} onJoin={joinFamily} onLeave={leaveCloud} />
                   </>
                 )}
                 <span className={"bt-cap" + (cloud.enabled ? " sp" : "")}>Eure Kinder</span>

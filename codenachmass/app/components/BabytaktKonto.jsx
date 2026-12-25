@@ -46,7 +46,35 @@ export default function BabytaktKonto(props) {
   );
 }
 
-function KontoBody({ cloud, syncState, by, invite, fuerName, onCreate, onJoin, onLeave }) {
+// Kauf nicht gefunden: noch einmal nachsehen oder mit Bestellnummer einlösen (andere E-Mail beim Kauf)
+function KaufSuchen({ zugang, email, busy, run }) {
+  const [open, setOpen] = useState(false);
+  const [order, setOrder] = useState("");
+  const [mail, setMail] = useState("");
+  const [leer, setLeer] = useState(false);
+  return (
+    <>
+      <p className="bt-accinv">Zu <strong>{email}</strong> haben wir noch keinen Kauf gefunden. Direkt nach der Zahlung kann es einen Moment dauern.</p>
+      <button className="bt-act bt-gap" disabled={busy} onClick={() => run(async () => { const r = await zugang.pruefen(); setLeer(!r || !r.frei); })}>{busy ? "Einen Moment …" : "Noch einmal nachsehen"}</button>
+      {leer && !busy && <p className="bt-hint small" role="status">Noch nichts da. Hast du mit einer anderen E-Mail-Adresse gekauft?</p>}
+      {!open ? (
+        <button className="bt-textbtn" onClick={() => setOpen(true)}>Ich habe mit einer anderen E-Mail gekauft</button>
+      ) : (
+        <div className="bt-sheet">
+          <div className="bt-form">
+            <label>Bestellnummer<input value={order} maxLength={60} autoCapitalize="characters" autoComplete="off" onChange={(e) => setOrder(e.target.value)} /></label>
+            <label>E-Mail vom Kauf<input type="email" inputMode="email" value={mail} onChange={(e) => setMail(e.target.value)} /></label>
+          </div>
+          <p className="bt-hint small">Beides steht in der Bestellbestätigung von Digistore24.</p>
+          <button className="bt-act bt-gap" disabled={busy || !order.trim() || !mail.trim()} onClick={() => run(() => zugang.einloesen(order, mail))}>Kauf einlösen</button>
+        </div>
+      )}
+    </>
+  );
+}
+
+// gesperrt: Anzeige auf der Sperrseite – ohne Zugang gibt es dort nur Anmelden, Kauf finden, Beitreten, Abmelden und Löschen
+function KontoBody({ cloud, syncState, by, invite, fuerName, onCreate, onJoin, onLeave, zugang, gesperrt }) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState("mail"); // mail | code
@@ -68,7 +96,7 @@ function KontoBody({ cloud, syncState, by, invite, fuerName, onCreate, onJoin, o
   const mailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
   // ---------- Wird geprüft
-  if (cloud.user === undefined || (cloud.user && cloud.member === undefined)) {
+  if (cloud.user === undefined || (cloud.user && (cloud.member === undefined || (zugang && zugang.laeuft)))) {
     return <div className="bt-acc"><p className="bt-hint small">Konto wird geprüft …</p></div>;
   }
 
@@ -77,7 +105,7 @@ function KontoBody({ cloud, syncState, by, invite, fuerName, onCreate, onJoin, o
     return (
       <div className="bt-acc">
         {invite && <p className="bt-accinv">Du wurdest zu einer Familie eingeladen. Melde dich an, dann seht ihr beide dieselben Einträge.</p>}
-        <p className="bt-hint small">Mit einem Konto tragt ihr zu zweit ein: Was Mama einträgt, sieht Papa sofort auf seinem Handy – und umgekehrt. Kein Passwort nötig, du bekommst einen Code per E-Mail.</p>
+        {!gesperrt && <p className="bt-hint small">Mit einem Konto tragt ihr zu zweit ein: Was Mama einträgt, sieht Papa sofort auf seinem Handy – und umgekehrt. Kein Passwort nötig, du bekommst einen Code per E-Mail.</p>}
         {step === "mail" ? (
           <>
             <div className="bt-form">
@@ -125,8 +153,12 @@ function KontoBody({ cloud, syncState, by, invite, fuerName, onCreate, onJoin, o
           </>
         ) : (
           <>
-            <p className="bt-hint small">Leg eine Familie an und lade danach deinen Partner ein. Deine bisherigen Einträge auf diesem Handy werden übernommen (die Beispielwoche nicht).</p>
-            <button className="bt-act bt-gap" disabled={busy} onClick={() => run(() => onCreate(who))}>{busy ? "Einen Moment …" : "Familie anlegen"}</button>
+            {zugang && zugang.kaufFehlt ? <KaufSuchen zugang={zugang} email={cloud.user.email} busy={busy} run={run} /> : (
+              <>
+                <p className="bt-hint small">Leg eine Familie an und lade danach deinen Partner ein. Deine bisherigen Einträge auf diesem Handy werden übernommen (die Beispielwoche nicht).</p>
+                <button className="bt-act bt-gap" disabled={busy} onClick={() => run(() => onCreate(who))}>{busy ? "Einen Moment …" : "Familie anlegen"}</button>
+              </>
+            )}
             {!joinOpen ? (
               <button className="bt-textbtn" onClick={() => setJoinOpen(true)}>Ich habe einen Einladungscode</button>
             ) : (
@@ -161,8 +193,8 @@ function KontoBody({ cloud, syncState, by, invite, fuerName, onCreate, onJoin, o
 
   return (
     <div className="bt-acc">
-      <p className={"bt-accstate " + cls}><span />{label}</p>
-      <div className="bt-members">
+      {gesperrt ? <KaufSuchen zugang={zugang} email={cloud.user.email} busy={busy} run={run} /> : <p className={"bt-accstate " + cls}><span />{label}</p>}
+      {!gesperrt && <><div className="bt-members">
         {cloud.members.map((m) => (
           <div key={m.user_id} className="bt-member">
             <span className="bt-mini">{label2(m.who).slice(0, 1)}</span>
@@ -176,7 +208,7 @@ function KontoBody({ cloud, syncState, by, invite, fuerName, onCreate, onJoin, o
         <button className="bt-act" onClick={share} disabled={!link}>Partner einladen</button>
         <button className="bt-act soft" onClick={copy} disabled={!link}>{copied ? "✓ Kopiert" : "Link kopieren"}</button>
       </div>
-      <p className="bt-hint small">Wer den Link öffnet und sich anmeldet, tritt eurer Familie bei. Code: <strong className="bt-code">{inviteCode}</strong></p>
+      <p className="bt-hint small">Wer den Link öffnet und sich anmeldet, tritt eurer Familie bei. Code: <strong className="bt-code">{inviteCode}</strong></p></>}
       {note && <p className="bt-saved" role="status">✓ {note}</p>}
       {err && <p className="bt-accerr" role="alert">{err}</p>}
       {confirm ? (

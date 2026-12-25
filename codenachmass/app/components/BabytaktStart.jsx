@@ -65,17 +65,24 @@ export default function BabytaktStart({ step, setStep, baby, setBaby, birth, set
         )}
         <p className="bt-legal">Orientierungswerte, kein medizinischer Rat · <a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a></p>
       </div>
-      <style jsx global>{`
-        .bt-start{overflow-y:auto;padding:calc(28px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));flex:1;min-height:0}
-        .bt-startin{max-width:420px;margin:0 auto}
-        .bt-startlogo{display:block;margin-bottom:18px}
-        .bt-startnr{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
-        .bt-start h2{font-family:var(--disp);font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--ink)}
-        .bt-start .bt-form,.bt-start .bt-optgroup{margin-top:16px}
-        .bt-startlinks{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:12px}
-        .bt-startlinks .bt-textbtn{margin:0;padding:10px 0}
-        .bt .bt-act:disabled{opacity:.5;cursor:default}
-      `}</style>
+      <StartStil />
     </div>
+  );
+}
+
+// Auch für die Sperrseite (BabytaktSperre)
+export function StartStil() {
+  return (
+    <style jsx global>{`
+      .bt-start{overflow-y:auto;padding:calc(28px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));flex:1;min-height:0}
+      .bt-startin{max-width:420px;margin:0 auto}
+      .bt-startlogo{display:block;margin-bottom:18px}
+      .bt-startnr{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
+      .bt-start h2{font-family:var(--disp);font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--ink)}
+      .bt-start .bt-form,.bt-start .bt-optgroup{margin-top:16px}
+      .bt-startlinks{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:12px}
+      .bt-startlinks .bt-textbtn{margin:0;padding:10px 0}
+      .bt .bt-act:disabled{opacity:.5;cursor:default}
+    `}</style>
   );
 }

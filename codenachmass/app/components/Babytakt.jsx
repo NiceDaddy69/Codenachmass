@@ -194,6 +194,10 @@ const greetSlot = (h) => (h < 5 ? "nacht" : h < 11 ? "morgen" : h < 14 ? "mittag
 const FEED = { L: "Stillen links", R: "Stillen rechts", F: "Fläschchen", B: "Beikost" };
 const FOODS = ["Karotte", "Pastinake", "Kürbis", "Kartoffel", "Banane", "Apfel", "Hirse", "Haferbrei"];
 const DIAPER = { nass: "Pipi", voll: "Stuhl", beides: "Pipi + Stuhl" };
+// Gesundheit & Abpumpen: Babytakt hält nur fest, was die Eltern eintragen – keine Bewertung, keine Dosierung.
+const HEALTH = { fever: "Temperatur", med: "Medikament", vax: "Impfung", pump: "Abgepumpt" };
+const FEVER_AT = ["Po", "Ohr", "Stirn", "Achsel", "Mund"];
+const PUMP_SIDE = { L: "links", R: "rechts", LR: "beide Seiten" };
 const WDS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const WHO = { papa: "Papa", mama: "Mama", beide: "Beide" };
 const TODO_GROUPS = [["heute", "Heute & täglich"], ["woche", "Diese Woche"], ["irgendwann", "Später"]];
@@ -212,6 +216,7 @@ const THEMES = {
   wehen: { c: "#F4C4C4", s: "#FFF3F3", t: "#8A3A3A" },
   sounds: { c: "#C6D2F3", s: "#F2F5FD", t: "#34507F" },
   remind: { c: "#F4DFA0", s: "#FFFAEA", t: "#765811" },
+  gesund: { c: "#B5DDE0", s: "#EEF8F9", t: "#24606A" },
 };
 const ICON_MOON = <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>;
 const ICON_SUN = <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" /></svg>;
@@ -219,10 +224,15 @@ const ICON_DROP = <path d="M12 3.5c3.2 4.2 6 7.4 6 10.6a6 6 0 0 1-12 0c0-3.2 2.8
 const ICON_BOTTLE = <path d="M10 2h4M10.5 2v3L8.5 8v12a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2V8l-2-3V2M8.5 12h7M8.5 16h7" />;
 const ICON_SPOON = <path d="M12 3c2.2 0 4 2 4 4.8 0 2.3-1.4 4-3 4.5V21h-2v-8.7c-1.6-.5-3-2.2-3-4.5C8 5 9.8 3 12 3z" />;
 const ICON_DIAPER = <path d="M3.5 7h17v3.5a8.5 8.5 0 0 1-17 0V7zM8 7v3M16 7v3" />;
+const ICON_PUMP = <path d="M4 4h7l-1.5 5h-4L4 4zM7.5 9v3M5 12h5v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7zM5 16h5M10 6.5h5a3 3 0 0 1 3 3V12M15.5 12h5v5h-5z" />;
+const ICON_THERMO = <path d="M10 13.5V5a2 2 0 1 1 4 0v8.5a4 4 0 1 1-4 0zM12 9v8M17 5h2.5M17 8.5h2.5" />;
+const ICON_PILL = <path d="M10.2 20a4.4 4.4 0 0 1-6.2-6.2L13.8 4A4.4 4.4 0 0 1 20 10.2L10.2 20zM8.9 8.9l6.2 6.2" />;
+const ICON_SYRINGE = <path d="M17 3l4 4M19 5l-3 3M13 5l6 6M14.5 6.5l-9 9V19h3.5l9-9M5.5 18.5L3 21M9 12l2 2M12 9l2 2" />;
 // Bereiche, die über „Mehr“ erreichbar sind
-const MEHR_TABS = ["todo", "sounds", "remind", "wehen", "tipps", "sos"];
-const TITLES = { todo: "To-dos", sounds: "Einschlafgeräusche", remind: "Erinnerungen", wehen: "Wehentracker", tipps: "Tipps", sos: "Soforthilfe" };
+const MEHR_TABS = ["gesund", "todo", "sounds", "remind", "wehen", "tipps", "sos"];
+const TITLES = { gesund: "Gesundheit", todo: "To-dos", sounds: "Einschlafgeräusche", remind: "Erinnerungen", wehen: "Wehentracker", tipps: "Tipps", sos: "Soforthilfe" };
 const TILE_ICONS = {
+  gesund: <g key="g">{ICON_THERMO}</g>,
   todo: <path key="d" d="M10 6h10M10 12h10M10 18h10M3.5 6l1.3 1.3L7.5 4.6M3.5 12l1.3 1.3 2.7-2.7M3.5 18l1.3 1.3 2.7-2.7" />,
   tipps: <path key="t" d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" />,
   sos: <g key="s"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" /><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9" /></g>,
@@ -260,6 +270,7 @@ const stopwatch = (ms) => {
   const s = Math.floor(Math.max(0, ms) / 1000), h = Math.floor(s / 3600);
   return `${h ? h + ":" : ""}${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
 };
+const temp = (c) => `${c.toFixed(1).replace(".", ",")} °C`;
 const num = (n, d = 1) => n.toLocaleString("de-DE", { maximumFractionDigits: d });
 const at = (base, dayOffset, h, m) => { const d = new Date(base); d.setDate(d.getDate() + dayOffset); d.setHours(h, m, 0, 0); return d.getTime(); };
 const isoDate = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -343,6 +354,13 @@ function sampleTodos(now) {
 function sampleGrowth(birthTs, now) {
   return [[0, 3480, 51], [14, 3650, 52.5], [30, 4250, 54.5], [58, 5150, 57.5], [86, 5850, 60], [114, 6400, 62.5], [142, 6850, 64.5]]
     .map(([d, g, cm]) => ({ id: uid(), t: birthTs + d * DAY + 11 * HOUR, g, cm, ex: 1 }))
+    .concat([
+      { h: "pump", t: at(now, -1, 21, 10), ml: 90, side: "LR", by: "mama" },
+      { h: "pump", t: at(now, 0, 8, 20), ml: 70, side: "L", by: "mama" },
+      { h: "fever", t: at(now, -1, 18, 30), c: 37.4, at: "Po", by: "papa" },
+      { h: "med", t: at(now, -1, 18, 45), name: "Beispiel-Medikament", dose: "", by: "papa" },
+      { h: "vax", t: at(now, -30, 12, 0), name: "Beispiel-Impfung", note: "", by: "mama" },
+    ].map((x) => ({ id: uid(), ...x, ex: 1 })))
     .filter((x) => x.t <= now);
 }
 
@@ -402,7 +420,12 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [verlaufView, setVerlaufView] = useState("tag");
   const [dayOff, setDayOff] = useState(0);
   const [weekOff, setWeekOff] = useState(0);
+  // Messungen (g, cm) sowie Temperatur, Medikamente, Impfungen und Abpumpen (Feld h, siehe HEALTH).
+  // Beides liegt bewusst in derselben Sammlung: Ein Handy, auf dem noch die ältere App-Version offen ist,
+  // würde Einträge aus einer ihm unbekannten Sammlung beim Abgleich für die ganze Familie löschen.
   const [growth, setGrowth] = useState([]);
+  const [hf, setHf] = useState(null); // Formular für Gesundheit und Abpumpen; mit id = Eintrag bearbeiten
+  const [healthAll, setHealthAll] = useState(false);
   const [gMetric, setGMetric] = useState("g");
   const [gAdd, setGAdd] = useState(false);
   const [gInDate, setGInDate] = useState("");
@@ -482,6 +505,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         const d = sampleData(t), own = (arr) => (arr || []).filter((x) => !x.ex);
         setSleeps([...d.sleeps, ...own(v.sleeps)]); setFeeds([...d.feeds, ...own(v.feeds)]); setDiapers([...d.diapers, ...own(v.diapers)]);
         if (!v.sleepStart || t - v.sleepStart > 16 * HOUR) setSleepStart(d.running);
+        setGrowth([...sampleGrowth(new Date(`${v.birth || isoDate(t - 162 * DAY)}T00:00:00`).getTime(), t), ...own(v.growth)]);
         setTodos([...sampleTodos(t), ...own(v.todos)]); setSampleDay(isoDate(t));
       }
     } else if (fullscreen) {
@@ -554,7 +578,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     setKidId(k.id); setBaby(k.baby ?? ""); setBirth(k.birth || isoDate(Date.now())); setPhoto(k.photo || null);
     setSleeps(k.sleeps || []); setSleepStart(k.sleepStart ?? null); setFeeds(k.feeds || []); setFeedRun(k.feedRun ?? null);
     setDiapers(k.diapers || []); setGrowth(k.growth || []); setIsSample(!!k.isSample); setSampleDay(k.sampleDay || null); setLastSeen(k.lastSeen || null);
-    setMode(null); setNapSeen(null);
+    setHf(null); setEditKey(null); setMode(null); setNapSeen(null);
   };
   const switchKid = (id) => {
     const target = others.find((k) => k.id === id);
@@ -635,7 +659,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     });
     const toKid = (k) => ({ id: k.id, baby: k.baby, birth: k.birth, photo: k.photo, sleeps: k.sleeps, sleepStart: k.sleepStart, feeds: k.feeds, feedRun: k.feedRun, diapers: k.diapers, growth: k.growth, isSample: false, sampleDay: null, lastSeen: seen[k.id] || null });
     const active = list.find((k) => k.id === c.kidId) || list[0];
-    if (active.id !== c.kidId) { setMode(null); setNapSeen(null); }
+    if (active.id !== c.kidId) { setHf(null); setEditKey(null); setMode(null); setNapSeen(null); }
     setKidId(active.id); setBaby(active.baby); setBirth(active.birth || isoDate(Date.now())); setPhoto(active.photo);
     setSleeps(active.sleeps); setSleepStart(active.sleepStart); setFeeds(active.feeds); setFeedRun(active.feedRun);
     setDiapers(active.diapers); setGrowth(active.growth); setLastSeen(seen[active.id] || null);
@@ -674,7 +698,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   };
 
   const T = THEMES[tab];
-  const go = (t) => { setTab(t); const el = document.getElementById("bt-body"); if (el) el.scrollTop = 0; };
+  const go = (t) => { if (hf) closeHealth(); setTab(t); const el = document.getElementById("bt-body"); if (el) el.scrollTop = 0; };
 
   // ---------- Profil & Alter
   const birthTs = birth ? new Date(`${birth}T00:00:00`).getTime() : null;
@@ -826,8 +850,41 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     wetToday = diapers.filter((x) => x.t >= t0 && x.k !== "voll").length;
     fullToday = diapers.filter((x) => x.t >= t0 && x.k !== "nass").length;
   }
+  // ---------- Gesundheit & Abpumpen
+  const health = growth.filter((x) => x.h).map((x) => ({ ...x, type: "h" })).sort((a, b) => b.t - a.t);
+  const ofKind = (h) => health.filter((x) => x.h === h);
+  const pumps = ofKind("pump"), fevers = ofKind("fever"), meds = ofKind("med"), vaxes = ofKind("vax");
+  const lastFever = fevers[0], lastMed = meds[0], lastPump = pumps[0];
+  const medNames = [...new Set(meds.map((x) => x.name))].slice(0, 6);
+  const healthVal = (x) => (x.h === "fever" ? `${temp(x.c)}${x.at ? ` (${x.at})` : ""}` : x.h === "pump" ? `${x.ml} ml${x.side ? ` (${PUMP_SIDE[x.side]})` : ""}` : [x.name, x.h === "med" ? x.dose : x.note].filter(Boolean).join(" · "));
+  const healthText = (x) => `${HEALTH[x.h]} · ${healthVal(x)}`;
+  const closeHealth = () => { setHf(null); setEditKey(null); setMode(null); };
+  const openHealth = (h) => {
+    const t = Date.now();
+    setEditKey(null);
+    setHf({ h, date: isoDate(t), time: clock(t), c: "", at: "", name: "", dose: "", note: "", ml: lastPump ? lastPump.ml : 80, side: "LR" });
+  };
+  // Impfungen haben nur ein Datum und stehen deshalb auf 12 Uhr mittags
+  const hfT = hf && hf.date && (hf.h === "vax" || hf.time) ? new Date(`${hf.date}T${hf.h === "vax" ? "12:00" : hf.time}:00`).getTime() : null;
+  const hfC = hf && hf.h === "fever" ? parseFloat(String(hf.c).replace(",", ".")) : null;
+  const hfErr = !hf ? "" : !hfT ? "Bitte Datum und Uhrzeit wählen." : (hf.h === "vax" ? hf.date > isoDate(Date.now()) : hfT > Date.now()) ? "Der Zeitpunkt liegt in der Zukunft."
+    : hf.h === "fever" && !(hfC >= 30 && hfC <= 45) ? "Temperatur bitte in °C eintragen, zwischen 30 und 45."
+    : (hf.h === "med" || hf.h === "vax") && !hf.name.trim() ? "Bitte einen Namen eintragen." : "";
+  const saveHealth = () => {
+    if (!hf || hfErr) return;
+    const d = { h: hf.h, t: hfT };
+    if (hf.h === "fever") Object.assign(d, { c: Math.round(hfC * 10) / 10, at: hf.at });
+    else if (hf.h === "pump") Object.assign(d, { ml: hf.ml, side: hf.side });
+    else if (hf.h === "med") Object.assign(d, { name: hf.name.trim(), dose: hf.dose.trim() });
+    else Object.assign(d, { name: hf.name.trim(), note: hf.note.trim() });
+    if (hf.id) setGrowth((s) => s.map((i) => (i.id === hf.id ? { ...i, ...d } : i)));
+    else setGrowth((s) => [...s, { id: uid(), ...d, by }]);
+    setSaved(hf.id ? "Eintrag geändert." : `${healthText(d)} gespeichert.`);
+    closeHealth();
+  };
+
   const timeline = now
-    ? [...feeds.filter((f) => f.t >= now - DAY).map((f) => ({ ...f, type: "f" })), ...diapers.filter((x) => x.t >= now - DAY).map((x) => ({ ...x, type: "w" }))].sort((a, b) => b.t - a.t)
+    ? [...pumps.filter((x) => x.t >= now - DAY), ...feeds.filter((f) => f.t >= now - DAY).map((f) => ({ ...f, type: "f" })), ...diapers.filter((x) => x.t >= now - DAY).map((x) => ({ ...x, type: "w" }))].sort((a, b) => b.t - a.t)
     : [];
   const startStill = (k) => {
     const t = Date.now();
@@ -882,6 +939,13 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const allSleeps = now ? (sleepStart ? [...sleeps, { id: "run", s: sleepStart, e: now, run: true }] : sleeps) : [];
   const wSleepList = allSleeps.filter((x) => overlap(x.s, x.e, winFrom, now || 0) > 0);
   const wSleep = wSleepList.reduce((a, x) => a + overlap(x.s, x.e, winFrom, now), 0);
+  const wPumps = pumps.filter((x) => inWin(x.t));
+  const wFever = fevers.filter((x) => inWin(x.t));
+  const wMeds = meds.filter((x) => inWin(x.t));
+  const wVax = vaxes.filter((x) => inWin(Math.min(x.t, now || 0)));
+  const pumpSum = `${wPumps.reduce((a, x) => a + x.ml, 0)} ml in ${wPumps.length}× Abpumpen`;
+  const dayClock = (t) => `${dateDE(t) === dateDE(now) ? "" : `${dateDE(t)} `}${clock(t)}`;
+  const medSum = wMeds.map((x) => `${healthVal(x)} (${dayClock(x.t)})`).join(", ");
   const lastDiaper = diapers.reduce((a, x) => (!a || x.t > a.t ? x : a), null);
   const winLabel = blickRange === "seit" ? (lastSeen ? `neu seit ${dateDE(lastSeen) === dateDE(now || 0) ? "" : dateDE(lastSeen) + " "}${clock(lastSeen)} Uhr` : "letzte 24 Stunden – tippe „Bin auf dem Stand“, dann siehst du hier nur Neues") : `letzte ${blickRange} Stunden`;
   const ago = (t) => (now - t < MIN ? "gerade eben" : `vor ${hm(now - t)}`);
@@ -893,7 +957,11 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     `Mahlzeiten: ${feedSum}${lastFeed ? ` · zuletzt ${ago(lastFeed.t + lastFeed.d)} (${FEED[lastFeed.k]}, ${feedText(lastFeed)})` : ""}`,
     `Windeln: ${diaperSum}${lastDiaper ? ` · zuletzt ${ago(lastDiaper.t)} (${DIAPER[lastDiaper.k]})` : ""}`,
     `Schlaf: ${sleepSum}`,
-  ].join("\n") : "";
+    wPumps.length ? `Abgepumpt: ${pumpSum}` : "",
+    wFever.length ? `Temperatur: ${wFever.map((x) => `${healthVal(x)} (${dayClock(x.t)})`).join(", ")}` : "",
+    wMeds.length ? `Medikamente: ${medSum}` : "",
+    wVax.length ? `Impfungen: ${wVax.map(healthVal).join(", ")}` : "",
+  ].filter(Boolean).join("\n") : "";
   const copySummary = async () => {
     try { await navigator.clipboard.writeText(summaryText); setCopiedSum(true); setTimeout(() => setCopiedSum(false), 2000); } catch (e) { /* Kopieren nicht erlaubt */ }
   };
@@ -906,12 +974,16 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const ypos = (t) => ((Math.min(Math.max(t, dayA), dayB) - dayA) / HOUR) * PPH;
   const pack = (items, h) => { let last = -99; return [...items].sort((a, b) => a.top - b.top).map((it) => { const top = Math.max(it.top, last + 2); last = top + h; return { ...it, top }; }); };
   const daySleeps = allSleeps.filter((x) => x.e > dayA && x.s < dayB);
-  const dayFeeds = pack(feeds.filter((f) => f.t >= dayA && f.t < dayB).map((f) => ({ f, top: ypos(f.t) })), 20);
-  const dayDiapers = pack(diapers.filter((x) => x.t >= dayA && x.t < dayB).map((w) => ({ w, top: ypos(w.t) })), 20);
+  const inDay = (x) => x.t >= dayA && x.t < dayB;
+  // Abpumpen steht in der Spalte beim Essen, Temperatur und Medikamente in der Spalte bei den Windeln
+  const dayFeeds = pack([...feeds, ...pumps].filter(inDay).map((f) => ({ f, top: ypos(f.t) })), 20);
+  const dayDiapers = pack([...diapers, ...fevers, ...meds].filter(inDay).map((w) => ({ w, top: ypos(w.t) })), 20);
+  const dayVax = vaxes.filter(inDay);
   const dayList = now ? [
     ...sleeps.filter((x) => x.e > dayA && x.s < dayB).map((x) => ({ ...x, type: "s", t: x.s })),
     ...feeds.filter((f) => f.t >= dayA && f.t < dayB).map((f) => ({ ...f, type: "f" })),
     ...diapers.filter((x) => x.t >= dayA && x.t < dayB).map((x) => ({ ...x, type: "w" })),
+    ...health.filter(inDay),
   ].sort((a, b) => b.t - a.t) : [];
 
   // Wochenansicht
@@ -920,7 +992,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
 
   // Wachstum
   const birthMs = birthTs || (now ? now - 162 * DAY : 0);
-  const growthSorted = [...growth].sort((a, b) => a.t - b.t);
+  const growthSorted = growth.filter((x) => !x.h).sort((a, b) => a.t - b.t);
   const gPoints = growthSorted.filter((x) => (gMetric === "g" ? x.g : x.cm)).map((x) => ({ x: (x.t - birthMs) / DAY, y: gMetric === "g" ? x.g / 1000 : x.cm, t: x.t }));
   const lastG = [...growthSorted].reverse().find((x) => x.g);
   const lastCm = [...growthSorted].reverse().find((x) => x.cm);
@@ -929,6 +1001,12 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   // Einträge in der Liste bearbeiten
   const startEdit = (x) => {
     setEditKey(x.type + x.id);
+    if (x.type === "h") {
+      setMode(null);
+      setHf({ id: x.id, h: x.h, date: isoDate(x.t), time: clock(x.t), c: x.c ? String(x.c).replace(".", ",") : "", at: x.at || "", name: x.name || "", dose: x.dose || "", note: x.note || "", ml: x.ml || 80, side: x.side || "LR" });
+      return;
+    }
+    setHf(null);
     setEd({ time: clock(x.t), end: x.type === "s" ? clock(x.e) : "", k: x.k, min: x.d ? Math.max(1, Math.round(x.d / MIN)) : 10, ml: x.ml || 120, food: x.food || FOODS[0], g: x.g || 50 });
   };
   const hmOf = (v) => v.split(":").map(Number);
@@ -972,11 +1050,80 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   };
   // Bearbeiten-Knopf und Formular – in allen Listen gleich (Schlaf, Essen & Windeln, Überblick)
   const editBtn = (x) => (
-    <button className={"bt-edbtn" + (editKey === x.type + x.id ? " on" : "")} onClick={() => (editKey === x.type + x.id ? setEditKey(null) : startEdit(x))} aria-label="Eintrag bearbeiten">
+    <button className={"bt-edbtn" + (editKey === x.type + x.id ? " on" : "")} onClick={() => (editKey === x.type + x.id ? (setEditKey(null), setHf(null)) : startEdit(x))} aria-label="Eintrag bearbeiten">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
     </button>
   );
-  const editSheet = (x) => editKey === x.type + x.id && (
+  const removeEntry = (x) => (x.type === "s" ? setSleeps : x.type === "w" ? setDiapers : x.type === "h" ? setGrowth : setFeeds)((s) => s.filter((i) => i.id !== x.id));
+  // Formular für Temperatur, Medikament, Impfung und Abpumpen – zum Eintragen und Bearbeiten
+  const healthForm = () => {
+    const set = (k) => (v) => setHf((f) => ({ ...f, [k]: v }));
+    const inp = (k) => ({ value: hf[k], onChange: (e) => set(k)(e.target.value) });
+    const touched = hf.h === "fever" ? hf.c !== "" : hf.h === "pump" || hf.name !== "";
+    return (
+      <div className={"bt-sheet" + (hf.id ? " bt-edit" : "")}>
+        {hf.h === "pump" && (
+          <>
+            {Step({ value: hf.ml, unit: "ml", step: 10, min: 10, max: 500, onChange: set("ml") })}
+            <div className="bt-presets bt-gap">
+              {[30, 60, 90, 120, 150, 180].map((v) => <button key={v} className={hf.ml === v ? "on" : ""} onClick={() => set("ml")(v)}>{v}</button>)}
+            </div>
+            <div className="bt-optgroup">
+              {[["L", "Links"], ["R", "Rechts"], ["LR", "Beide"]].map(([k, l]) => <button key={k} className={hf.side === k ? "on" : ""} onClick={() => set("side")(k)}>{l}</button>)}
+            </div>
+          </>
+        )}
+        {hf.h === "fever" && (
+          <>
+            <div className="bt-form3"><label>Temperatur (°C)<input inputMode="decimal" maxLength={5} placeholder="Wert vom Thermometer" {...inp("c")} /></label></div>
+            <span className="bt-cap bt-gap">Wo gemessen? (freiwillig)</span>
+            <div className="bt-optgroup">
+              {FEVER_AT.map((k) => <button key={k} className={hf.at === k ? "on" : ""} onClick={() => set("at")(hf.at === k ? "" : k)}>{k}</button>)}
+            </div>
+          </>
+        )}
+        {hf.h === "med" && (
+          <>
+            {!hf.id && medNames.length > 0 && (
+              <div className="bt-foods">
+                {medNames.map((n) => <button key={n} className={hf.name === n ? "on" : ""} onClick={() => set("name")(n)}>{n}</button>)}
+              </div>
+            )}
+            <div className="bt-form3">
+              <label>Medikament<input maxLength={60} placeholder="Name" {...inp("name")} /></label>
+              <label className="bt-full">Gegebene Menge (freiwillig)<input maxLength={40} placeholder="so, wie ihr sie gegeben habt" {...inp("dose")} /></label>
+            </div>
+          </>
+        )}
+        {hf.h === "vax" && (
+          <div className="bt-form3">
+            <label>Impfung<input maxLength={60} placeholder="Name wie im Impfpass" {...inp("name")} /></label>
+            <label className="bt-full">Notiz (freiwillig)<input maxLength={80} placeholder="z. B. Praxis" {...inp("note")} /></label>
+          </div>
+        )}
+        <div className="bt-form3 bt-gap">
+          <label className={hf.h === "vax" ? "" : "half"}>Datum<input type="date" max={isoDate(now)} {...inp("date")} /></label>
+          {hf.h !== "vax" && <label className="half">Uhrzeit<input type="time" {...inp("time")} /></label>}
+        </div>
+        {hfErr && touched && <p className="bt-hint small">{hfErr}</p>}
+        <div className="bt-two bt-gap">
+          <button className="bt-act soft" onClick={closeHealth}>Abbrechen</button>
+          <button className="bt-act" disabled={!!hfErr} onClick={saveHealth}>Speichern</button>
+        </div>
+      </div>
+    );
+  };
+  const healthRow = (x) => (
+    <div className="bt-row" key={x.id}>
+      <span className="bt-rt">{x.h === "vax" ? `${dateDE(x.t)}${new Date(x.t).getFullYear()}` : `${dateDE(x.t)} ${clock(x.t)}`}</span>
+      <span className="bt-rw"><b className={"bt-dot " + x.h} />{x.h === "vax" ? healthVal(x) : healthText(x)}</span>
+      <Badge who={x.by} />
+      {editBtn(x)}
+      <button className="bt-del" onClick={() => removeEntry(x)} aria-label="Eintrag löschen">×</button>
+      {editSheet(x)}
+    </div>
+  );
+  const editSheet = (x) => editKey === x.type + x.id && (x.type === "h" ? hf && hf.id === x.id && healthForm() : (
     <div className="bt-sheet bt-edit">
       {x.type === "s" ? (
         <div className="bt-form3">
@@ -1014,7 +1161,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         <button className="bt-act" disabled={!!editErr(x)} onClick={() => saveEdit(x)}>Speichern</button>
       </div>
     </div>
-  );
+  ));
   const Step = ({ value, unit, onChange, step, min, max }) => (
     <div className="bt-stepbig small">
       <button type="button" onClick={() => onChange(Math.max(min, value - step))} aria-label={`${step} ${unit} weniger`}>–</button>
@@ -1096,6 +1243,11 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     `Beikost: ${Object.keys(tried).length ? Object.entries(tried).map(([f, t]) => `${f} (seit ${dateDE(t)})`).join(", ") : "noch nicht begonnen"}.`,
     wetDays ? `Windeln (${tage(wetDays)}): Ø ${num(wetAvg)} Pipi-Windeln pro Tag.` : `Windeln: ${diapers.length ? "noch kein ganzer Tag eingetragen" : "noch keine Einträge"}.`,
     `Wachstum: ${lastG ? `${num(lastG.g / 1000, 2)} kg (${dateDE(lastG.t)})` : lastCm ? "" : "noch keine Messung"}${lastG && lastCm ? ", " : ""}${lastCm ? `${num(lastCm.cm)} cm (${dateDE(lastCm.t)})` : ""}.`,
+    ...[["Temperatur", fevers], ["Medikamente", meds]].map(([l, list]) => {
+      const w = list.filter((x) => x.t >= at(now, -6, 0, 0));
+      return w.length ? `${l} (letzte 7 Tage): ${w.map((x) => `${dateDE(x.t)} ${clock(x.t)} ${healthVal(x)}`).join("; ")}.` : "";
+    }).filter(Boolean),
+    ...(vaxes.length ? [`Impfungen: ${vaxes.map((x) => `${healthVal(x)} (${dateDE(x.t)}${new Date(x.t).getFullYear()})`).join(", ")}.`] : []),
   ].join("\n") : "";
   const copyReport = async () => {
     try { await navigator.clipboard.writeText(report); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (e) { /* Kopieren nicht erlaubt */ }
@@ -1268,6 +1420,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 <p className="bt-intro">Alles Weitere für euren Alltag mit {babyName}.</p>
                 <div className="bt-hub">
                   {[
+                    ["gesund", "Gesundheit", "Fieber, Medikamente, Impfungen"],
                     ["todo", "To-dos", `${openToday.length} heute offen`],
                     ["sounds", "Einschlafgeräusche", snd.playing ? soundStatus(snd) : "Rauschen, Herzschlag, Schhh, Schlaflied …"],
                     ["remind", "Erinnerungen", `${reminders.filter((r) => r.on).length} aktiv${napHint ? " · Schlaf-Hinweis an" : ""}`],
@@ -1289,6 +1442,46 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
             {/* ======================= MOMENTE ======================= */}
             {now && tab === "momente" && (
               <BabytaktMomente kidId={kidId} babyName={babyName} birthTs={birthTs || now - 162 * DAY} sample={isSample} now={now} />
+            )}
+
+            {/* ======================= GESUNDHEIT ======================= */}
+            {now && tab === "gesund" && (
+              <>
+                <div className="bt-card">
+                  <span className="bt-lbl">Zuletzt gemessen</span>
+                  <strong className="bt-big">{lastFever ? temp(lastFever.c) : "–"}</strong>
+                  <span className="bt-sub">{lastFever ? `${ago(lastFever.t)}${lastFever.at ? ` · ${lastFever.at}` : ""}` : "Noch nichts eingetragen"}</span>
+                  {lastMed && <span className="bt-sub bt-lastmed">Letztes Medikament: {lastMed.name} · {ago(lastMed.t)}</span>}
+                </div>
+                <div className="bt-tiles three">
+                  {[["fever", "Temperatur", ICON_THERMO], ["med", "Medikament", ICON_PILL], ["vax", "Impfung", ICON_SYRINGE]].map(([k, l, ic]) => {
+                    const on = !!hf && !hf.id && hf.h === k;
+                    return (
+                      <button key={k} className={on ? "on" : ""} onClick={() => (on ? closeHealth() : openHealth(k))} aria-expanded={on}>
+                        <Icon d={ic} size={26} /><span>{l}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {hf && !hf.id && hf.h !== "pump" && healthForm()}
+                {saved && <p className="bt-saved" role="status">✓ {saved}</p>}
+
+                <span className="bt-cap sp">Temperatur & Medikamente</span>
+                {(() => {
+                  const list = health.filter((x) => x.h === "fever" || x.h === "med");
+                  return (
+                    <>
+                      {!list.length && <p className="bt-hint small">Noch keine Einträge.</p>}
+                      {(healthAll ? list : list.slice(0, 8)).map(healthRow)}
+                      {list.length > 8 && <button className="bt-textbtn" onClick={() => setHealthAll((o) => !o)}>{healthAll ? "Weniger anzeigen" : `Alle ${list.length} anzeigen`}</button>}
+                    </>
+                  );
+                })()}
+                <span className="bt-cap sp">Impfungen</span>
+                {!vaxes.length && <p className="bt-hint small">Noch keine Einträge.</p>}
+                {vaxes.map(healthRow)}
+                <p className="bt-hint small">Babytakt hält nur fest, was ihr eintragt. Die App bewertet keine Werte und gibt keine Empfehlungen zu Medikamenten, Mengen oder Impfungen. Bei Fragen hilft eure Kinderarztpraxis.</p>
+              </>
             )}
 
             {/* ======================= EINSCHLAFGERÄUSCHE ======================= */}
@@ -1461,8 +1654,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
 
                 {!feedRun && (
                   <div className="bt-tiles">
-                    {[["still", "Stillen", ICON_DROP], ["flasche", "Fläschchen", ICON_BOTTLE], ["brei", "Beikost", ICON_SPOON], ["windel", "Windel", ICON_DIAPER]].map(([k, l, ic]) => (
-                      <button key={k} className={mode === k ? "on" : ""} onClick={() => setMode(mode === k ? null : k)} aria-expanded={mode === k}>
+                    {[["still", "Stillen", ICON_DROP], ["flasche", "Fläschchen", ICON_BOTTLE], ["brei", "Beikost", ICON_SPOON], ["windel", "Windel", ICON_DIAPER], ["pumpe", "Abpumpen", ICON_PUMP]].map(([k, l, ic]) => (
+                      <button key={k} className={(mode === k ? "on" : "") + (k === "pumpe" ? " wide" : "")} onClick={() => { if (mode === k) { closeHealth(); return; } if (k === "pumpe") openHealth("pump"); else setHf(null); setMode(k); }} aria-expanded={mode === k}>
                         <Icon d={ic} size={26} /><span>{l}</span>
                       </button>
                     ))}
@@ -1508,6 +1701,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                     )}
                   </div>
                 )}
+                {!feedRun && mode === "pumpe" && hf && !hf.id && hf.h === "pump" && healthForm()}
                 {!feedRun && mode === "windel" && (
                   <div className="bt-sheet">
                     <div className="bt-three">
@@ -1535,10 +1729,10 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                     {timeline.map((x) => (
                       <div className="bt-row" key={x.id}>
                         <span className="bt-rt">{clock(x.t)}</span>
-                        <span className="bt-rw"><b className={"bt-dot " + (x.type === "w" ? "W" : x.k)} />{x.type === "w" ? `Windel · ${DIAPER[x.k]}` : `${FEED[x.k]} · ${feedText(x)}`}</span>
+                        <span className="bt-rw"><b className={"bt-dot " + (x.type === "h" ? x.h : x.type === "w" ? "W" : x.k)} />{x.type === "h" ? healthText(x) : x.type === "w" ? `Windel · ${DIAPER[x.k]}` : `${FEED[x.k]} · ${feedText(x)}`}</span>
                         <Badge who={x.by} />
                         {editBtn(x)}
-                        <button className="bt-del" onClick={() => (x.type === "w" ? setDiapers : setFeeds)((s) => s.filter((i) => i.id !== x.id))} aria-label="Eintrag löschen">×</button>
+                        <button className="bt-del" onClick={() => removeEntry(x)} aria-label="Eintrag löschen">×</button>
                         {editSheet(x)}
                       </div>
                     ))}
@@ -1591,6 +1785,28 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                       </div>
                     </div>
 
+                    {wPumps.length > 0 && (
+                      <div className="bt-sum pump">
+                        <span className="bt-sumic"><Icon d={ICON_PUMP} /></span>
+                        <div>
+                          <strong>Abgepumpt</strong>
+                          <p><b>Gesamt:</b> {pumpSum}</p>
+                          <p><b>Zuletzt:</b> {ago(lastPump.t)} · {healthVal(lastPump)}</p>
+                        </div>
+                      </div>
+                    )}
+                    {wFever.length + wMeds.length + wVax.length > 0 && (
+                      <div className="bt-sum health">
+                        <span className="bt-sumic"><Icon d={ICON_THERMO} /></span>
+                        <div>
+                          <strong>Gesundheit</strong>
+                          {wFever.length > 0 && <p><b>Temperatur:</b> {wFever.length}× gemessen, zuletzt {healthVal(wFever[0])} {ago(wFever[0].t)}</p>}
+                          {wMeds.length > 0 && <p><b>Medikamente:</b> {medSum}</p>}
+                          {wVax.length > 0 && <p><b>Impfungen:</b> {wVax.map(healthVal).join(", ")}</p>}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="bt-two bt-gap">
                       <button className="bt-act soft" onClick={() => setBlickView("verlauf")}>Verlauf ansehen</button>
                       <button className="bt-act" onClick={() => { setLastSeen(Date.now()); setBlickRange("seit"); setSaved("Alles klar – ab jetzt zeigt „Seit zuletzt“ nur noch Neues."); }}>Bin auf dem Stand</button>
@@ -1625,8 +1841,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                     )}
 
                     <div className="bt-legend2">
-                      <span><i className="s" /> Schlaf</span><span><i className="f" /> Essen</span><span><i className="w" /> Windel</span>
+                      <span><i className="s" /> Schlaf</span><span><i className="f" /> Essen</span><span><i className="w" /> Windel</span><span><i className="p" /> Pumpe</span><span><i className="h" /> Gesundheit</span>
                     </div>
+                    {verlaufView === "tag" && dayVax.map((x) => <p className="bt-dayvax" key={x.id}>{healthText(x)}</p>)}
 
                     {verlaufView === "tag" && (
                       <div className="bt-tl" style={{ height: 24 * PPH + 10 }}>
@@ -1643,8 +1860,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                               </div>
                             );
                           })}
-                          {dayFeeds.map(({ f, top }) => <div key={f.id} className="bt-tl-pill feed" style={{ top }}>{feedShort(f)}</div>)}
-                          {dayDiapers.map(({ w, top }) => <div key={w.id} className="bt-tl-pill diaper" style={{ top }}>{w.k === "nass" ? "Pipi" : w.k === "voll" ? "Stuhl" : "Beides"}</div>)}
+                          {dayFeeds.map(({ f, top }) => <div key={f.id} className={"bt-tl-pill feed" + (f.h ? " pump" : "")} style={{ top }}>{f.h ? `Pumpe · ${f.ml} ml` : feedShort(f)}</div>)}
+                          {dayDiapers.map(({ w, top }) => <div key={w.id} className={"bt-tl-pill diaper" + (w.h ? " health" : "")} style={{ top }} title={w.h ? healthText(w) : undefined}>{w.h ? (w.h === "fever" ? temp(w.c) : w.name) : w.k === "nass" ? "Pipi" : w.k === "voll" ? "Stuhl" : "Beides"}</div>)}
                           {dayOff === 0 && <i className="bt-tl-now" style={{ top: ypos(now) }}><span>{clock(now)}</span></i>}
                         </div>
                       </div>
@@ -1665,6 +1882,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                                 {allSleeps.filter((x) => x.e > d.a && x.s < d.b).map((x) => <i key={x.id} className="s" style={{ top: yy(x.s), height: Math.max(yy(x.e) - yy(x.s), 3) }} />)}
                                 {feeds.filter((f) => f.t >= d.a && f.t < d.b).map((f) => <i key={f.id} className="f" style={{ top: yy(f.t) }} />)}
                                 {diapers.filter((x) => x.t >= d.a && x.t < d.b).map((x) => <i key={x.id} className="w" style={{ top: yy(x.t) }} />)}
+                                {pumps.filter((x) => x.t >= d.a && x.t < d.b).map((x) => <i key={x.id} className="p" style={{ top: yy(x.t) }} />)}
+                                {[...fevers, ...meds].filter((x) => x.t >= d.a && x.t < d.b).map((x) => <i key={x.id} className="h" style={{ top: yy(x.t) }} />)}
                               </div>
                             );
                           })}
@@ -1677,14 +1896,14 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                         {dayList.length === 0 && <p className="bt-empty">Für diesen Tag gibt es noch keine Einträge.</p>}
                         {dayList.map((x) => (
                           <div className="bt-row" key={x.type + x.id}>
-                            <span className="bt-rt">{clock(x.t)}</span>
+                            <span className="bt-rt">{x.h === "vax" ? "–" : clock(x.t)}</span>
                             <span className="bt-rw">
-                              <b className={"bt-dot " + (x.type === "s" ? "S" : x.type === "w" ? "W" : x.k)} />
-                              {x.type === "s" ? `${isNight(x.s) ? "Nacht" : "Schläfchen"} bis ${clock(x.e)} · ${dur(x.e - x.s)}` : x.type === "w" ? `Windel · ${DIAPER[x.k]}` : `${FEED[x.k]} · ${feedText(x)}`}
+                              <b className={"bt-dot " + (x.type === "h" ? x.h : x.type === "s" ? "S" : x.type === "w" ? "W" : x.k)} />
+                              {x.type === "h" ? healthText(x) : x.type === "s" ? `${isNight(x.s) ? "Nacht" : "Schläfchen"} bis ${clock(x.e)} · ${dur(x.e - x.s)}` : x.type === "w" ? `Windel · ${DIAPER[x.k]}` : `${FEED[x.k]} · ${feedText(x)}`}
                             </span>
                             <Badge who={x.by} />
                             {editBtn(x)}
-                            <button className="bt-del" onClick={() => (x.type === "s" ? setSleeps : x.type === "w" ? setDiapers : setFeeds)((s) => s.filter((i) => i.id !== x.id))} aria-label="Eintrag löschen">×</button>
+                            <button className="bt-del" onClick={() => removeEntry(x)} aria-label="Eintrag löschen">×</button>
                             {editSheet(x)}
                           </div>
                         ))}
@@ -1961,7 +2180,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 {confirm ? (
                   <div className="bt-sheet">
                     <p className="bt-hint">{confirm === "leer"
-                      ? <>Schlaf, Essen, Windeln und Wachstum von {babyName} sowie alle To-dos löschen? {cloud.member && <strong>{cloud.members.length > 1 ? "Das löscht sie für die ganze Familie, auch auf den anderen Handys. " : "Das löscht sie auch auf dem Server. "}</strong>}Das lässt sich nicht rückgängig machen. Momente, Erinnerungen und Profil bleiben.</>
+                      ? <>Schlaf, Essen, Windeln, Abpumpen, Gesundheit und Wachstum von {babyName} sowie alle To-dos löschen? {cloud.member && <strong>{cloud.members.length > 1 ? "Das löscht sie für die ganze Familie, auch auf den anderen Handys. " : "Das löscht sie auch auf dem Server. "}</strong>}Das lässt sich nicht rückgängig machen. Momente, Erinnerungen und Profil bleiben.</>
                       : "Eure Einträge durch die Beispielwoche ersetzen?"}</p>
                     <div className="bt-two">
                       <button className="bt-act soft" onClick={() => setConfirm(null)}>Abbrechen</button>
@@ -2096,6 +2315,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         .bt-dot.F{background:#9AA6E6}
         .bt-dot.B{background:#F7C58F}
         .bt-dot.W{background:#C9C2D3}
+        .bt-dot.pump{background:#C3A9E6}
+        .bt-dot.fever,.bt-dot.med,.bt-dot.vax{background:#7FC1C7}
         .bt-add{background:var(--s);border-radius:18px;padding:12px;margin:10px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
         .bt-add label,.bt-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
         .bt-add input,.bt-form input,.bt-inrow input{font:500 15px var(--sans);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:11px 12px;background:#fff;width:100%}
@@ -2196,16 +2417,20 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         .bt-sum.feed{background:#FFF3EE}.bt-sum.feed .bt-sumic{background:#F8C6B4;color:#8A4430}
         .bt-sum.diaper{background:#FFF7EC}.bt-sum.diaper .bt-sumic{background:#F9D3A6;color:#86531C}
         .bt-sum.sleep{background:#F1F3FD}.bt-sum.sleep .bt-sumic{background:#B9C1F0;color:#3B4380}
+        .bt-sum.pump{background:#F7F2FC}.bt-sum.pump .bt-sumic{background:#D5C6EE;color:#5E4687}
+        .bt-sum.health{background:#EEF8F9}.bt-sum.health .bt-sumic{background:#B5DDE0;color:#24606A}
         .bt-datenav{display:flex;align-items:center;gap:10px;margin-top:14px}
         .bt .bt-datenav button{width:36px;height:36px;border-radius:50%;border:0;background:var(--s);color:var(--t);font-size:17px;cursor:pointer}
         .bt .bt-datenav button:disabled{opacity:.35;cursor:default}
         .bt-datenav strong{flex:1;text-align:center;font-size:15px}
         .bt .bt-datenav .bt-today{width:auto;border-radius:999px;padding:0 12px;font-size:12.5px;font-weight:700}
-        .bt-legend2{display:flex;justify-content:center;gap:14px;margin:12px 0 6px;font-size:11.5px;color:var(--muted)}
+        .bt-legend2{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:12px 0 6px;font-size:11.5px;color:var(--muted)}
         .bt-legend2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
         .bt-legend2 i.s,.bt-wv-col i.s{background:#C9D0F4}
         .bt-legend2 i.f,.bt-wv-col i.f{background:#F4AE96}
         .bt-legend2 i.w,.bt-wv-col i.w{background:#EFC07E}
+        .bt-legend2 i.p,.bt-wv-col i.p{background:#C3A9E6}
+        .bt-legend2 i.h,.bt-wv-col i.h{background:#7FC1C7}
         .bt-tl{position:relative;margin-top:8px}
         .bt-tl-axis{position:absolute;left:0;top:0;bottom:0;width:40px}
         .bt-tl-axis span{position:absolute;left:0;transform:translateY(-50%);font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -2217,6 +2442,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         .bt-tl-pill{position:absolute;height:20px;border-radius:999px;font-size:10.5px;font-weight:600;display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .bt-tl-pill.feed{left:40%;width:34%;background:#FFE7DE;color:#8A4430;border:1.5px solid #F4AE96}
         .bt-tl-pill.diaper{left:76%;width:24%;background:#FFF1DC;color:#86531C;border:1.5px solid #EFC07E}
+        .bt-tl-pill.pump{background:#F1E9FB;color:#5E4687;border-color:#C3A9E6}
+        .bt-tl-pill.health{background:#E3F3F5;color:#24606A;border-color:#7FC1C7}
         .bt-tl-now{position:absolute;left:-6px;right:0;height:2px;background:#E58AA8;border-radius:2px}
         .bt-tl-now span{position:absolute;left:-40px;top:-7px;width:38px;text-align:right;font-size:10px;font-weight:700;color:#C25B7E;background:#FFFDFC;line-height:16px}
         .bt-wv{margin-top:6px}
@@ -2238,6 +2465,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         .bt-wv-col i.s{left:0;right:0;border-radius:6px}
         .bt-wv-col i.f{left:2px;width:55%;height:3px;border-radius:2px}
         .bt-wv-col i.w{right:2px;width:35%;height:3px;border-radius:2px}
+        .bt-wv-col i.p{left:2px;width:55%;height:3px;border-radius:2px}
+        .bt-wv-col i.h{right:2px;width:35%;height:3px;border-radius:2px}
         .bt-dot.S{background:#C9D0F4}
         .bt-growcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
         .bt-growcards div{background:var(--s);border-radius:20px;padding:14px}
@@ -2254,6 +2483,13 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         .bt-form3 label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
         .bt-form3 label:first-child{grid-column:1/-1}
         .bt-form3 label.half{grid-column:auto}
+        .bt-form3 label.bt-full{grid-column:1/-1}
+        .bt .bt-tiles button.wide{grid-column:1/-1;flex-direction:row;justify-content:center;padding:13px 8px}
+        .bt-tiles.three{grid-template-columns:repeat(3,1fr)}
+        .bt .bt-tiles.three button{font-size:13px;padding:16px 4px}
+        .bt-sub.bt-lastmed{margin-top:6px;overflow-wrap:anywhere}
+        .bt-dayvax{background:#EEF8F9;color:#24606A;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:12.5px;font-weight:600}
+        .bt-sum>div{min-width:0;overflow-wrap:anywhere}
         .bt-row{flex-wrap:wrap}
         .bt-edit{flex-basis:100%;margin:10px 0 4px}
         .bt .bt-textbtn.bt-runedit{margin:8px auto 0;padding:4px;font-size:12.5px}

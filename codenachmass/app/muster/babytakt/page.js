@@ -39,6 +39,7 @@ export default function MusterBabytakt({ searchParams }) {
             <ul className="checks">
               <li><strong>Schlaf:</strong> Schlaf per Knopfdruck festhalten, sehen, wann das nächste Müdigkeitsfenster kommt, und einen Tipp bekommen, der genau jetzt passt — dazu Wochenübersicht und Auswertung</li>
               <li><strong>Essen:</strong> Stillen mit Timer und Seitenwechsel, Fläschchen, Beikost mit „schon probiert“ und Windeln — mit Rhythmus und Durchschnittswerten</li>
+              <li><strong>Gesundheit und Abpumpen:</strong> Temperatur, Medikamente, Impfungen und abgepumpte Milch festhalten — ohne Bewertung und ohne Empfehlungen</li>
               <li><strong>Überblick:</strong> alles auf einen Blick — Kurzüberblick der letzten Stunden, Verlauf als Tages- und Wochengrafik und eine Wachstumskurve für Gewicht und Größe</li>
               <li><strong>Momente:</strong> Meilensteine mit Foto, ein Tagebuch für die kleinen Augenblicke und eine Zahngrafik</li>
               <li><strong>Mehr:</strong> Einschlafgeräusche mit Timer, Erinnerungen samt Hinweis vor dem nächsten Schläfchen, ein Wehentracker für die Geburt und mehrere Kinder in einer App</li>

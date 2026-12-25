@@ -1,12 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Babytakt from "../../components/Babytakt";
 import BabytaktLogo from "../../components/BabytaktLogo";
 
 const WA = `https://wa.me/4917663250203?text=${encodeURIComponent("Hi Lukas, ich habe mir das Muster von Babytakt angesehen. ")}`;
 
 export default function MusterBabytakt({ searchParams }) {
-  const fuer = typeof searchParams?.fuer === "string" ? searchParams.fuer : null;
+  const sp = use(searchParams);
+  const fuer = typeof sp?.fuer === "string" ? sp.fuer : null;
   const [appUrl, setAppUrl] = useState("/babytakt");
   useEffect(() => { setAppUrl(`/babytakt${window.location.search}`); }, []);
   return (

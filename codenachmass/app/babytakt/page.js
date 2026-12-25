@@ -8,9 +8,10 @@ const clean = (v) => (typeof v === "string" ? v.replace(/[^A-Za-z0-9ÄÖÜäöü
 // Vorschau beim Teilen (WhatsApp & Co.): komplett als Babytakt, ohne Code nach Maß.
 const SHARE_IMG = { url: "/babytakt-teilen.jpg", width: 1200, height: 630, alt: "Babytakt" };
 
-export function generateMetadata({ searchParams }) {
-  const fuer = clean(searchParams?.fuer);
-  const invite = typeof searchParams?.einladung === "string" && searchParams.einladung.length > 0;
+export async function generateMetadata({ searchParams }) {
+  const sp = await searchParams;
+  const fuer = clean(sp?.fuer);
+  const invite = typeof sp?.einladung === "string" && sp.einladung.length > 0;
   const title = invite ? "Einladung zu Babytakt" : "Babytakt";
   const description = invite
     ? "Tritt unserer Familie bei – dann sehen wir beide, wann geschlafen, getrunken und gewickelt wurde."
@@ -23,7 +24,7 @@ export function generateMetadata({ searchParams }) {
   };
 }
 
-export default function BabytaktApp({ searchParams }) {
-  const fuer = clean(searchParams?.fuer) || null;
+export default async function BabytaktApp({ searchParams }) {
+  const fuer = clean((await searchParams)?.fuer) || null;
   return <AppClient fuer={fuer} />;
 }

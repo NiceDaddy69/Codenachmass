@@ -1,6 +1,6 @@
 # codenachmass.de — Landingpage
 
-Next.js 14 (App Router). Eine Seite für Mikro-Influencer (10k–100k Follower): digitale Produkte nach Maß für die eigene Community, 0 € Kosten, Gewinn 50/50. Dazu Impressum und Datenschutz.
+Next.js 16 (App Router). Eine Seite für Mikro-Influencer (10k–100k Follower): digitale Produkte nach Maß für die eigene Community, 0 € Kosten, Gewinn 50/50. Dazu Impressum und Datenschutz.
 
 ## Vor dem Livegang
 1. **Impressum ausfüllen:** In `app/impressum/page.js` die `[Platzhalter]` (Anschrift, ggf. Telefon/USt) ersetzen. Ladungsfähige Anschrift ist Pflicht.
@@ -18,7 +18,7 @@ Next.js 14 (App Router). Eine Seite für Mikro-Influencer (10k–100k Follower):
 ## Babytakt testen
     npm test         # etwa 25 Sekunden, ohne Internet und ohne echte Datenbank
 
-Die Tests öffnen zwei simulierte Handys mit der echten App und einem nachgebauten Server (`tests/hilfe/`) und prüfen den Abgleich zwischen beiden Eltern. Tests mit „BEKANNTER FEHLER“ halten gefundene, noch offene Fehler fest: Sie werden rot, sobald der Fehler behoben ist, und werden dann zu normalen Tests.
+Die Tests öffnen zwei simulierte Handys mit der echten App und einem nachgebauten Server (`tests/hilfe/`) und prüfen den Abgleich zwischen beiden Eltern.
 Nicht abgedeckt sind das SQL in `supabase/`, der Offline-Start über `public/babytakt-sw.js` und das Verhalten auf echten iPhones. Dafür gibt es die Checkliste `docs/babytakt-iphone-test.md`.
 
 ## Anpassen

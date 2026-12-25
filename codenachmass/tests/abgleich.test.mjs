@@ -2,7 +2,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Welt } from "./hilfe/handy.mjs";
-import { bekannterFehler, soll } from "./hilfe/fehler.mjs";
 
 const MIN = 60000;
 const F = "familie-1";
@@ -231,13 +230,78 @@ test("50 zufällige Abläufe mit Funklöchern und Neustarts enden immer mit dems
   }
 });
 
-bekannterFehler("Beitritt ohne Netz: was bis zum ersten Abgleich eingetragen wird, geht verloren", async (t) => {
+test("Beitritt ohne Netz: neue Einträge bleiben, alte vom Handy nicht", async (t) => {
   const w = welt(t);
-  const mama = await w.handy("mama", { netz: { online: false } }).abgleich(F, {}, { fresh: true });
+  w.server.schreiben([zeile("kid", "k9", { baby: "Mila", birth: "2025-10-01" }, "k9")]);
+  const alt = { "feed|alt": { coll: "feed", id: "alt", kid: "k1", data: { id: "alt", ml: 10 } } };
+  const mama = await w.handy("mama", { netz: { online: false } }).abgleich(F, alt, { fresh: true });
   await w.warte(1000);
   mama.setze("sleep", "s1", { id: "s1", s: 1, e: 2 });
   await w.warte(5000);
   mama.online();
   await w.warte(MIN);
-  soll(mama.wert("sleep", "s1") && w.server.zeile("sleep", "s1"), "Der Schlaf-Eintrag ist nach dem ersten Abgleich noch da");
+  assert.deepEqual(mama.schluessel(), ["kid|k9", "sleep|s1"]);
+  assert.equal(w.server.zeile("sleep", "s1").kid_id, "k9", "gehört jetzt zum Kind der Familie");
+  alleGleich(w, mama);
+});
+
+const live = (sleepStart, feedRun = null) => ({ sleepStart, feedRun });
+const timer = (d) => [d.sleepStart ?? null, d.feedRun ?? null];
+
+test("Timer: offline gestartetes Stillen lässt den Schlaf des anderen laufen", async (t) => {
+  const w = welt(t);
+  w.server.schreiben([zeile("live", "k1", live(null))]);
+  const [papa, mama] = await paar(w);
+  mama.offline();
+  mama.setze("live", "k1", live(null, { k: "L", start: 5 }));
+  await w.warte(MIN);
+  papa.setze("live", "k1", live(7));
+  await w.warte(MIN);
+  mama.online();
+  await w.warte(MIN);
+  for (const d of [papa.wert("live", "k1"), mama.wert("live", "k1"), w.server.zeile("live", "k1").data]) assert.deepEqual(timer(d), [7, { k: "L", start: 5 }]);
+});
+
+test("Timer: ein Handy mit älterer App-Version löst kein endloses Hin und Her aus", async (t) => {
+  const w = welt(t);
+  w.server.schreiben([zeile("live", "k1", live(null))]);
+  const papa = await w.handy("papa").abgleich(F, {}, { fresh: true });
+  await w.warte(1500);
+  papa.setze("live", "k1", live(7));
+  await w.warte(3000);
+  w.server.schreiben([zeile("live", "k1", live(7))]); // alte Version schickt denselben Stand ohne Zeitpunkte zurück
+  await w.warte(3000);
+  const vorher = w.server.schreibzugriffe.length;
+  await w.warte(3 * MIN);
+  assert.equal(w.server.schreibzugriffe.length, vorher);
+  w.server.schreiben([zeile("live", "k1", live(null))]); // alte Version beendet den Schlaf
+  await w.warte(3000);
+  assert.deepEqual(timer(papa.wert("live", "k1")), [null, null]);
+});
+
+test("30 zufällige Abläufe: je Timer gilt überall die letzte Änderung, auch nach Funklöchern", async (t) => {
+  for (let lauf = 1; lauf <= 30; lauf++) {
+    let s = lauf * 6101;
+    const zufall = (n) => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return (s >> 8) % n; };
+    const w = welt(t), soll = live(null), handys = [];
+    w.server.schreiben([zeile("live", "k1", live(null))]);
+    for (const name of ["papa", "mama"]) handys.push(await w.handy(name, { netz: { dauer: 20 + zufall(400), live: zufall(300) } }).abgleich(F, {}, { fresh: true }));
+    await w.warte(3000);
+    for (let i = 1; i <= 30; i++) {
+      const h = handys[zufall(2)], was = zufall(10), jetzt = live(...timer(h.wert("live", "k1")));
+      if (was < 6) {
+        const f = was < 3 ? "sleepStart" : "feedRun";
+        jetzt[f] = jetzt[f] ? null : f === "sleepStart" ? i : { k: "L", start: i };
+        soll[f] = jetzt[f];
+        h.setze("live", "k1", jetzt);
+      } else if (was === 6) h.offline();
+      else if (was < 9) h.online();
+      else { const stand = JSON.parse(JSON.stringify(h.stand)); await h.zu(); await h.abgleich(F, stand); }
+      await w.warte(20 + (zufall(3) ? zufall(900) : zufall(20000)));
+    }
+    handys.forEach((h) => h.online());
+    await w.warte(3 * MIN);
+    for (const d of [w.server.zeile("live", "k1").data, ...handys.map((h) => h.wert("live", "k1"))]) assert.deepEqual(timer(d), timer(soll), `Ablauf ${lauf}`);
+    await w.ende();
+  }
 });

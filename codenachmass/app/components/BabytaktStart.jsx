@@ -73,6 +73,7 @@ export default function BabytaktStart({ step, setStep, baby, setBaby, birth, set
 // Auch für die Sperrseite (BabytaktSperre)
 export function StartStil() {
   return (
+    <>
     <style jsx global>{`
       .bt-start{overflow-y:auto;padding:calc(28px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));flex:1;min-height:0}
       .bt-startin{max-width:420px;margin:0 auto}
@@ -84,5 +85,6 @@ export function StartStil() {
       .bt-startlinks .bt-textbtn{margin:0;padding:10px 0}
       .bt .bt-act:disabled{opacity:.5;cursor:default}
     `}</style>
+    </>
   );
 }

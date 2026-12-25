@@ -26,6 +26,14 @@ export const stable = (v) => {
 };
 const GONE = "~";
 export const itemKey = (coll, id) => `${coll}|${id}`;
+// Die Schlaf-Vorhersage (napAt …) liegt mit den Timern im Eintrag "live". Sie ändert sich von allein mit der
+// Uhrzeit und zählt deshalb nicht als Änderung auf diesem Handy – sonst würde sie den Timer des anderen überschreiben.
+const ownPart = (key, h) => {
+  if (h === GONE || !key.startsWith("live|")) return h;
+  const { napAt, napKind, napFor, ...rest } = JSON.parse(h);
+  return stable(rest);
+};
+const isPending = (key, local, known) => ownPart(key, local) !== ownPart(key, known ?? GONE);
 
 // Abgleich-Stand auf diesem Handy vergessen: Nach dem nächsten Anmelden gilt dann der Stand der Familie.
 // Nötig, wenn Einträge nur auf dem Handy gelöscht wurden – sonst würden sie auch bei der Familie gelöscht.
@@ -66,7 +74,7 @@ export class CloudSync {
     this.sb = sb; this.fid = familyId; this.getItemsRaw = getItems; this.applyRaw = applyItems; this.onStatus = onStatus || (() => {});
     this.store = `babytakt-sync-${familyId}`;
     this.synced = {}; this.lastPull = null; this.override = null;
-    this.timer = null; this.busy = false; this.again = false; this.queue = []; this.qTimer = null; this.stopped = false;
+    this.timer = null; this.busy = false; this.again = false; this.queue = []; this.qTimer = null; this.stopped = false; this.loaded = false; this.pulling = null; this.seen = {};
     try { const v = JSON.parse(window.localStorage.getItem(this.store) || "null"); if (v && v.synced) { this.synced = v.synced; this.lastPull = v.lastPull || null; } } catch (e) { /* neu */ }
   }
 
@@ -108,9 +116,9 @@ export class CloudSync {
     this.synced = {};
     rows.forEach((r) => {
       const key = itemKey(r.coll, r.id), h = r.deleted ? GONE : stable(r.data);
-      this.synced[key] = h;
+      this.synced[key] = h; this.seen[key] = r.updated_at;
       const lh = local[key] ? stable(local[key].data) : GONE;
-      const pending = lh !== (before[key] ?? GONE);
+      const pending = isPending(key, lh, before[key]);
       if (pending) return; // Änderung auf diesem Handy, die noch nicht beim Server ist – sie gewinnt
       if (h === GONE) delete next[key]; else next[key] = { coll: r.coll, id: r.id, kid: r.kid_id, data: r.data };
     });
@@ -119,6 +127,7 @@ export class CloudSync {
     this.lastPull = rows.length ? rows[rows.length - 1].updated_at : this.lastPull || new Date().toISOString();
     this.save();
     this.apply(next);
+    this.loaded = true;
     this.listen();
     this.status("ok");
     this.schedule(50);
@@ -135,7 +144,13 @@ export class CloudSync {
     this.poll = setInterval(() => { if (document.visibilityState === "visible") this.pull(); }, 60000);
   }
 
-  async pull() {
+  pull() {
+    const p = this.fetchNew().finally(() => { if (this.pulling === p) this.pulling = null; });
+    this.pulling = p;
+    return p;
+  }
+
+  async fetchNew() {
     if (this.stopped) return;
     try {
       const since = this.lastPull ? new Date(new Date(this.lastPull).getTime() - 15000).toISOString() : null;
@@ -159,10 +174,13 @@ export class CloudSync {
     rows.forEach((r) => {
       if (r.updated_at && (!this.lastPull || r.updated_at > this.lastPull)) this.lastPull = r.updated_at;
       const key = itemKey(r.coll, r.id), h = r.deleted ? GONE : stable(r.data);
+      // Antworten können sich überholen: Ein älterer Stand darf einen neueren nicht ersetzen
+      if (r.updated_at && this.seen[key] && r.updated_at < this.seen[key]) return;
+      this.seen[key] = r.updated_at || this.seen[key];
       if (this.synced[key] === h) return; // eigenes Echo oder schon bekannt
       const cur = (next || local)[key];
       const lh = cur ? stable(cur.data) : GONE;
-      const pending = lh !== (this.synced[key] ?? GONE);
+      const pending = isPending(key, lh, this.synced[key]);
       this.synced[key] = h;
       if (pending) { if (lh !== h) push = true; return; }
       if (lh === h) return;
@@ -182,8 +200,26 @@ export class CloudSync {
 
   retry() { clearTimeout(this.rTimer); this.rTimer = setTimeout(() => { if (!this.channel) this.start(this.startOpts); else this.push(); }, 15000); }
 
+  // Hat sich nur die Vorhersage geändert? Die Timer daneben könnten dann veraltet sein
+  onlyForecast() {
+    const local = this.getItems();
+    return Object.keys(local).some((key) => {
+      if (!key.startsWith("live|")) return false;
+      const lh = stable(local[key].data);
+      return lh !== this.synced[key] && !isPending(key, lh, this.synced[key]);
+    });
+  }
+
   async push() {
-    if (this.stopped) return;
+    // Vor dem ersten Abgleich nichts senden: Ein neues Handy würde sonst die Familie mit leeren Angaben überschreiben
+    if (this.stopped || !this.loaded) return;
+    // Erst übernehmen, was der andere eingetragen hat, dann senden
+    if (!this.pulling && this.onlyForecast()) this.pull();
+    if (this.pulling) {
+      while (this.pulling) await this.pulling;
+      this.flushRemote();
+      if (this.stopped) return;
+    }
     if (this.busy) { this.again = true; return; }
     const local = this.getItems();
     const keys = new Set([...Object.keys(local), ...Object.keys(this.synced).filter((k) => this.synced[k] !== GONE)]);

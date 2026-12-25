@@ -149,8 +149,7 @@ test("Eine Stunde lang offen, auch über den Wechsel in den Abend: die Handys sc
   assert.deepEqual(mama.gespeichert().sleeps, papa.gespeichert().sleeps);
 });
 
-// ---------------------------------------------------------------- Gefundene Fehler, noch nicht behoben
-bekannterFehler("Öffnen der App beendet den laufenden Schlaf-Timer des anderen", async (t) => {
+test("Öffnen der App lässt den laufenden Schlaf-Timer des anderen in Ruhe", async (t) => {
   const w = welt(t, "2026-03-10T16:00:00"), [papa, mama] = await paar(w, { sleeps: naechte() });
   await mama.zu(); await papa.zu();
   w.springe(65 * MIN); // Inzwischen ist Abend, damit ändert sich die Schlaf-Vorhersage
@@ -161,9 +160,42 @@ bekannterFehler("Öffnen der App beendet den laufenden Schlaf-Timer des anderen"
   assert.ok(papa.gespeichert().sleepStart);
   await mama.app(); // Mama schaut nur nach
   await w.warte(5000);
-  soll(papa.gespeichert().sleepStart && mama.gespeichert().sleepStart, "Papas Schlaf-Timer läuft weiter, Mama sieht ihn");
+  assert.ok(papa.gespeichert().sleepStart && mama.gespeichert().sleepStart, "Papas Schlaf-Timer läuft weiter, Mama sieht ihn");
 });
 
+test("Funkloch beim Beitritt: Name, Geburtstag und Timer der Familie bleiben", async (t) => {
+  const w = welt(t);
+  const papa = await w.handy("papa").eingerichtet({ sleepStart: w.jetzt - 20 * MIN }).app();
+  await w.warte(3000);
+  const mama = await eingeladen(w);
+  await w.warte(3000);
+  await mama.tippe("Mama");
+  const { CloudSync } = mama.w.bt, start = CloudSync.prototype.start;
+  // Der Beitritt klappt noch, das erste Laden der Einträge scheitert; nach einer halben Sekunde ist das Netz zurück
+  CloudSync.prototype.start = function (o) { mama.offline(); mama.welt.server.nach(500, () => mama.online()); CloudSync.prototype.start = start; return start.call(this, o); };
+  await mama.tippe("Einladung annehmen");
+  await w.warte(MIN);
+  assert.ok(mama.gespeichert().by === "mama");
+  assert.ok(papa.gespeichert().baby === "Mila" && papa.gespeichert().sleepStart, "Papa sieht weiter Mila und den laufenden Schlaf");
+  assert.equal(w.server.schreibzugriffe.some((r) => r.von === "user-mama" && r.coll === "kid" && !r.data.baby), false);
+  assert.equal(mama.gespeichert().baby, "Mila");
+});
+
+test("Zurück aus dem Hintergrund: Timer des anderen bleibt, auch bei langsamem Netz", async (t) => {
+  const w = welt(t, "2026-03-10T16:50:00"), [papa, mama] = await paar(w, { sleeps: naechte() });
+  // iPhone gesperrt: Mamas App steht still, der Live-Kanal ist weg
+  mama.netz.stumm = true; mama.sichtbar = false;
+  const uhr = mama.uhr; mama.uhr = null;
+  await papa.tippe("Eingeschlafen");
+  await w.warte(15 * MIN); // währenddessen wird es Abend, Mamas Vorhersage ändert sich
+  mama.uhr = uhr; uhr.setSystemTime(w.jetzt); mama.netz.dauer = 1000;
+  await w.warte(25000); // die App rechnet weiter, bevor sie nach Neuem fragt
+  mama.sichtbar = true; mama.w.document.dispatchEvent(new mama.w.Event("visibilitychange"));
+  await w.warte(MIN);
+  assert.ok(papa.gespeichert().sleepStart && mama.gespeichert().sleepStart);
+});
+
+// ---------------------------------------------------------------- Gefundene Fehler, noch nicht behoben
 bekannterFehler("Beide tippen gleichzeitig auf „Aufgewacht“: der Schlaf steht doppelt da", async (t) => {
   const w = welt(t), [papa, mama] = await paar(w, { sleepStart: ts("2026-03-10T09:00:00") });
   await papa.tippe("Aufgewacht"); await mama.tippe("Aufgewacht");
@@ -180,22 +212,6 @@ bekannterFehler("Mama startet Stillen, Papa gleichzeitig Schlafen: ein Timer ver
   const g = papa.gespeichert();
   assert.ok(g.sleepStart || g.feedRun);
   soll(g.sleepStart && g.feedRun, "Beide Timer laufen auf beiden Handys");
-});
-
-bekannterFehler("Funkloch beim Beitritt: leere Angaben überschreiben Name und Geburtstag der Familie", async (t) => {
-  const w = welt(t);
-  const papa = await w.handy("papa").eingerichtet({ sleepStart: w.jetzt - 20 * MIN }).app();
-  await w.warte(3000);
-  const mama = await eingeladen(w);
-  await w.warte(3000);
-  await mama.tippe("Mama");
-  const { CloudSync } = mama.w.bt, start = CloudSync.prototype.start;
-  // Der Beitritt klappt noch, das erste Laden der Einträge scheitert; nach einer halben Sekunde ist das Netz zurück
-  CloudSync.prototype.start = function (o) { mama.offline(); mama.welt.server.nach(500, () => mama.online()); CloudSync.prototype.start = start; return start.call(this, o); };
-  await mama.tippe("Einladung annehmen");
-  await w.warte(MIN);
-  assert.ok(mama.gespeichert().by === "mama");
-  soll(papa.gespeichert().baby === "Mila" && papa.gespeichert().sleepStart, "Papa sieht weiter Mila und den laufenden Schlaf");
 });
 
 bekannterFehler("Leerer Geburtstag wird auf dem anderen Handy zum heutigen Datum", async (t) => {

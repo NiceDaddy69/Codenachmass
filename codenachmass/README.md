@@ -18,7 +18,7 @@ Next.js 14 (App Router). Eine Seite für Mikro-Influencer (10k–100k Follower):
 ## Babytakt testen
     npm test         # etwa 25 Sekunden, ohne Internet und ohne echte Datenbank
 
-Die Tests öffnen zwei simulierte Handys mit der echten App und einem nachgebauten Server (`tests/hilfe/`) und prüfen den Abgleich zwischen beiden Eltern. Tests mit „BEKANNTER FEHLER“ halten gefundene, noch offene Fehler fest: Sie werden rot, sobald der Fehler behoben ist, und werden dann zu normalen Tests.
+Die Tests öffnen zwei simulierte Handys mit der echten App und einem nachgebauten Server (`tests/hilfe/`) und prüfen den Abgleich zwischen beiden Eltern.
 Nicht abgedeckt sind das SQL in `supabase/`, der Offline-Start über `public/babytakt-sw.js` und das Verhalten auf echten iPhones. Dafür gibt es die Checkliste `docs/babytakt-iphone-test.md`.
 
 ## Anpassen

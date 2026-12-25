@@ -38,4 +38,5 @@ Safari und die App auf dem Home-Bildschirm haben auf dem iPhone getrennte Speich
 
 ## Fehler gezielt nachstellen
 - [ ] Behoben, bitte bestätigen: A startet am Abend den Schlaf-Timer. B hatte die App seit dem Nachmittag zu und öffnet sie jetzt: Der Timer läuft bei beiden.
-- [ ] Noch offen: Beide tippen gleichzeitig auf „Aufgewacht“: Steht der Schlaf nur einmal da?
+- [ ] Behoben, bitte bestätigen: Beide tippen gleichzeitig auf „Aufgewacht“. Der Schlaf steht nur einmal da.
+- [ ] Behoben, bitte bestätigen: A tippt auf „Eingeschlafen“, B startet gleichzeitig das Stillen. Beide Timer laufen auf beiden Handys.

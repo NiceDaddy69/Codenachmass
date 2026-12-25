@@ -66,7 +66,7 @@ export default function Datenschutz() {
         </p>
         <p style={P}>
           Das Muster-Produkt „Babytakt“ (unter /muster/babytakt) speichert Ihre Eingaben, etwa
-          Schlaf-, Mahlzeiten- und Windeleinträge, To-dos, Erinnerungen, Gewicht und Größe, Meilensteine, Tagebucheinträge und Zähne, aufgezeichnete Wehen, Name, Geburtsdatum und auf Wunsch Fotos des Babys – bei mehreren Kindern für jedes Kind, <strong>ausschließlich
+          Schlaf-, Mahlzeiten- und Windeleinträge, Abpumpmengen, Körpertemperatur, Medikamente und Impfungen, To-dos, Erinnerungen, Gewicht und Größe, Meilensteine, Tagebucheinträge und Zähne, aufgezeichnete Wehen, Name, Geburtsdatum und auf Wunsch Fotos des Babys – bei mehreren Kindern für jedes Kind, <strong>ausschließlich
           lokal im Speicher Ihres Browsers</strong> (localStorage), damit sie beim nächsten Öffnen
           noch da sind. Diese Daten werden <strong>nicht an mich oder Dritte übertragen</strong>.
           Sie können sie in der Anwendung unter „Baby“ jederzeit löschen oder über die Einstellungen
@@ -86,7 +86,7 @@ export default function Datenschutz() {
         <p style={P}>
           Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der von Ihnen gewünschten
           Funktion). Soweit Einträge Rückschlüsse auf die Gesundheit Ihres Kindes zulassen (z. B. Schlaf,
-          Trinkmengen, Gewicht), verarbeite ich sie auf Grundlage Ihrer ausdrücklichen Einwilligung
+          Trinkmengen, Gewicht, Körpertemperatur, Medikamente, Impfungen), verarbeite ich sie auf Grundlage Ihrer ausdrücklichen Einwilligung
           (Art. 9 Abs. 2 lit. a DSGVO), die Sie vor der Anmeldung erteilen. Sie können die Einwilligung
           jederzeit mit Wirkung für die Zukunft widerrufen, indem Sie in der App unter „Kinder &amp;
           Profil“ Ihr Konto löschen.

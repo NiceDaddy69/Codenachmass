@@ -22,10 +22,10 @@ export async function POST(request) {
 
   const raw = await request.text();
   if (raw.length > 100000) return text("ERROR: zu groß", 413);
-  const f = Object.fromEntries(new URLSearchParams(raw));
-  if (!signaturOk(f, passwort)) return text("ERROR: invalid sha signature", 403);
+  const felder = new URLSearchParams(raw), f = Object.fromEntries(felder);
+  if (!signaturOk(felder, passwort)) return text("ERROR: invalid sha signature", 403);
 
-  // Alles, was Babytakt nichts angeht, freundlich bestätigen – sonst schickt Digistore24 es immer wieder
+  // Alles, was Babytakt nichts angeht, freundlich bestätigen – sonst schickt Digistore24 es zehn Tage lang wieder
   if (!["on_payment", "on_refund", "on_chargeback"].includes(f.event)) return text("OK");
   if (!produkte.includes(f.product_id)) return text("OK");
   const test = f.api_mode !== "live";

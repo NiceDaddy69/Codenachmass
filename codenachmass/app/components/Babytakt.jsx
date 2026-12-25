@@ -492,7 +492,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     const t = Date.now();
     const v = load(STORE);
     if (v && Array.isArray(v.sleeps)) {
-      setBaby(v.baby ?? "Mila"); setBirth(v.birth || (v.setup ? "" : isoDate(t - 162 * DAY))); setSetup(fullscreen ? v.setup || null : null); setBy(v.by || "papa");
+      setBaby(v.baby ?? "Mila"); setBirth(v.birth ?? (v.setup ? "" : isoDate(t - 162 * DAY))); setSetup(fullscreen ? v.setup || null : null); setBy(v.by || "papa");
       setSleeps(v.sleeps); setSleepStart(v.sleepStart ?? null); setFeeds(v.feeds || []); setDiapers(v.diapers || []);
       setFeedRun(v.feedRun ?? null); setFav(v.fav || {}); setDone(v.done || {}); setIsSample(!!v.isSample);
       setTodos(Array.isArray(v.todos) ? v.todos : sampleTodos(t));
@@ -575,7 +575,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   // Mehrere Kinder: aktives Kind liegt in den normalen Zuständen, die anderen als gespeicherter Stand
   const kidSnap = () => ({ id: kidId, baby, birth, photo, sleeps, sleepStart, feeds, feedRun, diapers, growth, isSample, sampleDay, lastSeen });
   const applyKid = (k) => {
-    setKidId(k.id); setBaby(k.baby ?? ""); setBirth(k.birth || isoDate(Date.now())); setPhoto(k.photo || null);
+    setKidId(k.id); setBaby(k.baby ?? ""); setBirth(k.birth || ""); setPhoto(k.photo || null);
     setSleeps(k.sleeps || []); setSleepStart(k.sleepStart ?? null); setFeeds(k.feeds || []); setFeedRun(k.feedRun ?? null);
     setDiapers(k.diapers || []); setGrowth(k.growth || []); setIsSample(!!k.isSample); setSampleDay(k.sampleDay || null); setLastSeen(k.lastSeen || null);
     setHf(null); setEditKey(null); setMode(null); setNapSeen(null);
@@ -660,7 +660,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     const toKid = (k) => ({ id: k.id, baby: k.baby, birth: k.birth, photo: k.photo, sleeps: k.sleeps, sleepStart: k.sleepStart, feeds: k.feeds, feedRun: k.feedRun, diapers: k.diapers, growth: k.growth, isSample: false, sampleDay: null, lastSeen: seen[k.id] || null });
     const active = list.find((k) => k.id === c.kidId) || list[0];
     if (active.id !== c.kidId) { setHf(null); setEditKey(null); setMode(null); setNapSeen(null); }
-    setKidId(active.id); setBaby(active.baby); setBirth(active.birth || isoDate(Date.now())); setPhoto(active.photo);
+    setKidId(active.id); setBaby(active.baby); setBirth(active.birth); setPhoto(active.photo);
     setSleeps(active.sleeps); setSleepStart(active.sleepStart); setFeeds(active.feeds); setFeedRun(active.feedRun);
     setDiapers(active.diapers); setGrowth(active.growth); setLastSeen(seen[active.id] || null);
     setOthers(list.filter((k) => k !== active).map(toKid));
@@ -707,8 +707,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const ag = ageGroup(months);
   const A = AGES[ag];
   const unborn = !!(now && birthTs && birthTs > now);
-  const ageText = unborn ? "bald da" : months < 1 ? `${Math.floor(ageDays / 7)} Wochen` : `${months} ${months === 1 ? "Monat" : "Monate"}`;
-  const ageDat = months < 1 ? `${Math.floor(ageDays / 7)} Wochen` : `${months} ${months === 1 ? "Monat" : "Monaten"}`;
+  const ageText = !birthTs ? "Geburtstag fehlt" : unborn ? "bald da" : months < 1 ? `${Math.floor(ageDays / 7)} Wochen` : `${months} ${months === 1 ? "Monat" : "Monate"}`;
+  const ageDat = (months < 1 ? `${Math.floor(ageDays / 7)} Wochen` : `${months} ${months === 1 ? "Monat" : "Monaten"}`) + (birthTs ? "" : " (Geburtstag fehlt)");
   const babyName = baby.trim() || "Euer Baby";
 
   // ---------- Schlaf
@@ -810,7 +810,10 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   }
   const NT = tipByTitle(nowTip);
   const sleepList = now ? sleeps.filter((x) => x.e >= now - DAY).sort((a, b) => b.s - a.s) : [];
-  const stopSleep = () => { setSleeps((x) => [...x, { id: uid(), s: sleepStart, e: Date.now(), by }]); setSleepStart(null); };
+  // Die Kennung ergibt sich aus dem Beginn: Beenden beide denselben Timer, bleibt es ein Eintrag
+  const timerId = (art, start) => `${art}${start.toString(36)}-${kidId}`;
+  const putEntry = (e) => (x) => [...x.filter((y) => y.id !== e.id), e];
+  const stopSleep = () => { setSleeps(putEntry({ id: timerId("s", sleepStart), s: sleepStart, e: Date.now(), by })); setSleepStart(null); };
   const parseTime = (v) => { const [h, m] = v.split(":").map(Number); return at(now, 0, h, m); };
   let addStart = null, addEnd = null, addOk = false;
   if (now && addS && addE) {
@@ -888,10 +891,10 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     : [];
   const startStill = (k) => {
     const t = Date.now();
-    if (feedRun) setFeeds((x) => [...x, { id: uid(), k: feedRun.k, t: feedRun.start, d: t - feedRun.start, by }]);
+    if (feedRun) setFeeds(putEntry({ id: timerId("f", feedRun.start), k: feedRun.k, t: feedRun.start, d: t - feedRun.start, by }));
     setFeedRun({ k, start: t });
   };
-  const stopStill = () => { setFeeds((x) => [...x, { id: uid(), k: feedRun.k, t: feedRun.start, d: Date.now() - feedRun.start, by }]); setFeedRun(null); setSaved(`${FEED[feedRun.k]} gespeichert.`); };
+  const stopStill = () => { setFeeds(putEntry({ id: timerId("f", feedRun.start), k: feedRun.k, t: feedRun.start, d: Date.now() - feedRun.start, by })); setFeedRun(null); setSaved(`${FEED[feedRun.k]} gespeichert.`); };
   const saveBottle = () => { setFeeds((x) => [...x, { id: uid(), k: "F", t: Date.now(), d: 0, ml, by }]); setSaved(`Fläschchen mit ${ml} ml gespeichert.`); };
   const saveFood = () => {
     const f = FOODS[food], isNew = !tried[f];
@@ -2152,7 +2155,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                   <label>Name<input value={baby} maxLength={20} onChange={(e) => setBaby(e.target.value)} /></label>
                   <label>Geburtstag<input type="date" value={birth} max={isoDate(now + 300 * DAY)} onChange={(e) => { setBirth(e.target.value); setTipAge(null); }} /></label>
                 </div>
-                <p className="bt-hint small">{unborn ? `${babyName} ist bald da. Passt das Datum nach der Geburt an.` : `${babyName} ist ${ageText} alt.`} Hinweise und Tipps passen sich automatisch an.</p>
+                <p className="bt-hint small">{!birthTs ? "Bitte tragt den Geburtstag ein." : unborn ? `${babyName} ist bald da. Passt das Datum nach der Geburt an.` : `${babyName} ist ${ageText} alt.`} Hinweise und Tipps passen sich automatisch an.</p>
 
                 {!cloud.member && (
                   <>

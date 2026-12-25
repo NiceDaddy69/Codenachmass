@@ -36,7 +36,7 @@ Safari und die App auf dem Home-Bildschirm haben auf dem iPhone getrennte Speich
 ## 6. Nach ein paar Tagen
 - [ ] App 7 Tage nicht öffnen, dann starten: Anmeldung und Einträge sind noch da.
 
-## Bekannte Fehler gezielt nachstellen
-Diese Fehler sind in `tests/` nachgewiesen und noch nicht behoben.
-- [ ] A startet am Abend den Schlaf-Timer. B hatte die App seit dem Nachmittag zu und öffnet sie jetzt: Läuft der Timer bei A weiter?
-- [ ] Beide tippen gleichzeitig auf „Aufgewacht“: Steht der Schlaf nur einmal da?
+## Fehler gezielt nachstellen
+- [ ] Behoben, bitte bestätigen: A startet am Abend den Schlaf-Timer. B hatte die App seit dem Nachmittag zu und öffnet sie jetzt: Der Timer läuft bei beiden.
+- [ ] Behoben, bitte bestätigen: Beide tippen gleichzeitig auf „Aufgewacht“. Der Schlaf steht nur einmal da.
+- [ ] Behoben, bitte bestätigen: A tippt auf „Eingeschlafen“, B startet gleichzeitig das Stillen. Beide Timer laufen auf beiden Handys.

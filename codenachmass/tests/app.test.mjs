@@ -2,7 +2,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Welt } from "./hilfe/handy.mjs";
-import { bekannterFehler, soll } from "./hilfe/fehler.mjs";
 
 const MIN = 60000, STD = 60 * MIN;
 const ts = (s) => new Date(s).getTime();
@@ -149,8 +148,7 @@ test("Eine Stunde lang offen, auch über den Wechsel in den Abend: die Handys sc
   assert.deepEqual(mama.gespeichert().sleeps, papa.gespeichert().sleeps);
 });
 
-// ---------------------------------------------------------------- Gefundene Fehler, noch nicht behoben
-bekannterFehler("Öffnen der App beendet den laufenden Schlaf-Timer des anderen", async (t) => {
+test("Öffnen der App lässt den laufenden Schlaf-Timer des anderen in Ruhe", async (t) => {
   const w = welt(t, "2026-03-10T16:00:00"), [papa, mama] = await paar(w, { sleeps: naechte() });
   await mama.zu(); await papa.zu();
   w.springe(65 * MIN); // Inzwischen ist Abend, damit ändert sich die Schlaf-Vorhersage
@@ -161,28 +159,10 @@ bekannterFehler("Öffnen der App beendet den laufenden Schlaf-Timer des anderen"
   assert.ok(papa.gespeichert().sleepStart);
   await mama.app(); // Mama schaut nur nach
   await w.warte(5000);
-  soll(papa.gespeichert().sleepStart && mama.gespeichert().sleepStart, "Papas Schlaf-Timer läuft weiter, Mama sieht ihn");
+  assert.ok(papa.gespeichert().sleepStart && mama.gespeichert().sleepStart, "Papas Schlaf-Timer läuft weiter, Mama sieht ihn");
 });
 
-bekannterFehler("Beide tippen gleichzeitig auf „Aufgewacht“: der Schlaf steht doppelt da", async (t) => {
-  const w = welt(t), [papa, mama] = await paar(w, { sleepStart: ts("2026-03-10T09:00:00") });
-  await papa.tippe("Aufgewacht"); await mama.tippe("Aufgewacht");
-  await w.warte(3000);
-  assert.ok(papa.gespeichert().sleeps.length >= 1);
-  soll(papa.gespeichert().sleeps.length === 1, "Es gibt nur einen Schlaf-Eintrag");
-});
-
-bekannterFehler("Mama startet Stillen, Papa gleichzeitig Schlafen: ein Timer verschwindet", async (t) => {
-  const w = welt(t), [papa, mama] = await paar(w);
-  await mama.tippe("Essen"); await mama.tippe("Stillen");
-  await mama.tippe("Links starten"); await papa.tippe("Eingeschlafen");
-  await w.warte(3000);
-  const g = papa.gespeichert();
-  assert.ok(g.sleepStart || g.feedRun);
-  soll(g.sleepStart && g.feedRun, "Beide Timer laufen auf beiden Handys");
-});
-
-bekannterFehler("Funkloch beim Beitritt: leere Angaben überschreiben Name und Geburtstag der Familie", async (t) => {
+test("Funkloch beim Beitritt: Name, Geburtstag und Timer der Familie bleiben", async (t) => {
   const w = welt(t);
   const papa = await w.handy("papa").eingerichtet({ sleepStart: w.jetzt - 20 * MIN }).app();
   await w.warte(3000);
@@ -195,16 +175,88 @@ bekannterFehler("Funkloch beim Beitritt: leere Angaben überschreiben Name und G
   await mama.tippe("Einladung annehmen");
   await w.warte(MIN);
   assert.ok(mama.gespeichert().by === "mama");
-  soll(papa.gespeichert().baby === "Mila" && papa.gespeichert().sleepStart, "Papa sieht weiter Mila und den laufenden Schlaf");
+  assert.ok(papa.gespeichert().baby === "Mila" && papa.gespeichert().sleepStart, "Papa sieht weiter Mila und den laufenden Schlaf");
+  assert.equal(w.server.schreibzugriffe.some((r) => r.von === "user-mama" && r.coll === "kid" && !r.data.baby), false);
+  assert.equal(mama.gespeichert().baby, "Mila");
 });
 
-bekannterFehler("Leerer Geburtstag wird auf dem anderen Handy zum heutigen Datum", async (t) => {
+test("Zurück aus dem Hintergrund: Timer des anderen bleibt, auch bei langsamem Netz", async (t) => {
+  const w = welt(t, "2026-03-10T16:50:00"), [papa, mama] = await paar(w, { sleeps: naechte() });
+  // iPhone gesperrt: Mamas App steht still, der Live-Kanal ist weg
+  mama.netz.stumm = true; mama.sichtbar = false;
+  const uhr = mama.uhr; mama.uhr = null;
+  await papa.tippe("Eingeschlafen");
+  await w.warte(15 * MIN); // währenddessen wird es Abend, Mamas Vorhersage ändert sich
+  mama.uhr = uhr; uhr.setSystemTime(w.jetzt); mama.netz.dauer = 1000;
+  await w.warte(25000); // die App rechnet weiter, bevor sie nach Neuem fragt
+  mama.sichtbar = true; mama.w.document.dispatchEvent(new mama.w.Event("visibilitychange"));
+  await w.warte(MIN);
+  assert.ok(papa.gespeichert().sleepStart && mama.gespeichert().sleepStart);
+});
+
+test("Beide tippen gleichzeitig auf „Aufgewacht“: der Schlaf steht nur einmal da", async (t) => {
+  const w = welt(t), [papa, mama] = await paar(w, { sleepStart: ts("2026-03-10T09:00:00") });
+  await papa.tippe("Aufgewacht"); await mama.tippe("Aufgewacht");
+  await w.warte(3000);
+  assert.ok(papa.gespeichert().sleeps.length >= 1);
+  assert.ok(papa.gespeichert().sleeps.length === 1, "Es gibt nur einen Schlaf-Eintrag");
+});
+
+test("Mama startet Stillen, Papa gleichzeitig Schlafen: beide Timer laufen", async (t) => {
+  const w = welt(t), [papa, mama] = await paar(w);
+  await mama.tippe("Essen"); await mama.tippe("Stillen");
+  await mama.tippe("Links starten"); await papa.tippe("Eingeschlafen");
+  await w.warte(3000);
+  for (const h of [papa, mama]) assert.ok(h.gespeichert().sleepStart && h.gespeichert().feedRun, h.name);
+  await papa.tippe("Essen");
+  await papa.tippe("Fertig"); await mama.tippe("Fertig"); // beide beenden dasselbe Stillen
+  await w.warte(3000);
+  for (const h of [papa, mama]) {
+    const g = h.gespeichert();
+    assert.deepEqual([g.feeds.length, g.feedRun, !!g.sleepStart], [1, null, true], h.name);
+  }
+});
+
+test("Leerer Geburtstag bleibt leer, auch auf dem anderen Handy und nach dem Neustart", async (t) => {
   const w = welt(t), [papa, mama] = await paar(w);
   await papa.tippe("Mila");
   const feld = papa.w.document.querySelector('input[type="date"]');
   Object.getOwnPropertyDescriptor(papa.w.HTMLInputElement.prototype, "value").set.call(feld, "");
   feld.dispatchEvent(new papa.w.Event("input", { bubbles: true }));
   await w.warte(3000);
-  assert.notEqual(mama.gespeichert().birth, "2025-10-01");
-  soll(w.server.zeile("kid", "k1").data.birth !== "2026-03-10", "Es wird kein erfundener Geburtstag gespeichert");
+  await mama.zu(); await mama.app();
+  await w.warte(3000);
+  assert.equal(mama.gespeichert().birth, "");
+  assert.equal(w.server.zeile("kid", "k1").data.birth, "");
+  assert.match(mama.text(), /Geburtstag fehlt/);
+});
+
+test("Beitritt ohne Netz: was bis zum ersten Abgleich eingetragen wird, kommt zur Familie dazu", async (t) => {
+  const w = welt(t);
+  const papa = await w.handy("papa").eingerichtet({ feeds: [{ id: "f1", k: "F", t: ts("2026-03-10T09:00:00"), d: 0, ml: 100, by: "papa" }] }).app();
+  await w.warte(3000);
+  const mama = await eingeladen(w);
+  await w.warte(3000);
+  await mama.tippe("Mama");
+  const { CloudSync } = mama.w.bt, start = CloudSync.prototype.start;
+  CloudSync.prototype.start = function (o) { mama.offline(); CloudSync.prototype.start = start; return start.call(this, o); };
+  await mama.tippe("Einladung annehmen");
+  await w.warte(1000);
+  // Einrichtung ohne Netz zu Ende bringen
+  await mama.tippe("Los geht’s");
+  const feld = async (el, v) => { Object.getOwnPropertyDescriptor(mama.w.HTMLInputElement.prototype, "value").set.call(el, v); el.dispatchEvent(new mama.w.Event("input", { bubbles: true })); await w.warte(50); };
+  await feld(mama.w.document.querySelector(".bt-start input"), "Emilia");
+  await feld(mama.w.document.querySelector('.bt-start input[type="date"]'), "2026-01-01");
+  await mama.tippe("Weiter");
+  await mama.tippe("Eingeschlafen");
+  await mama.tippe("Essen"); await mama.tippe("Windel"); await mama.tippe("Pipi");
+  await w.warte(2000);
+  await mama.zu(); await mama.app(); // zwischendurch geschlossen, immer noch ohne Netz
+  await w.warte(2000);
+  mama.online();
+  await w.warte(20000);
+  for (const h of [papa, mama]) {
+    const g = h.gespeichert();
+    assert.deepEqual([g.baby, g.birth, g.feeds.length, g.diapers.length, !!g.sleepStart], ["Mila", "2025-10-01", 1, 1, true], h.name);
+  }
 });

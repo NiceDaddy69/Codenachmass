@@ -9,6 +9,8 @@ import { useCloudAccount, CloudSync, momenteStore, itemKey, stable, forgetSync }
 import BabytaktKonto from "./BabytaktKonto";
 import BabytaktStart from "./BabytaktStart";
 import BabytaktPush, { usePush } from "./BabytaktPush";
+import BabytaktSperre from "./BabytaktSperre";
+import { useZugang } from "./babytaktZugang";
 
 /* Muster-Produkt „Babytakt“: Schlaf- und Ess-Tracker mit passenden Tipps, Soforthilfe und Bericht
    für Eltern im ersten Jahr. Läuft komplett im Browser: Einträge werden nur auf diesem Gerät gespeichert
@@ -455,12 +457,21 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   const [todoFilter, setTodoFilter] = useState("alle");
   const [ready, setReady] = useState(false);
   const [persist, setPersist] = useState(true);
+  const [probe, setProbe] = useState(!fullscreen); // Muster: Beispielwoche zum Ausprobieren, nichts wird gespeichert
   const [isSample, setIsSample] = useState(true);
   const [confirm, setConfirm] = useState(null); // "leer" | "beispiel"
   // Start-Animation nur in der App-Ansicht: "on" → "out" (ausblenden) → "off"
   const [splash, setSplash] = useState(fullscreen ? "on" : "off");
   // Konto & gemeinsamer Abgleich (nur in der App-Ansicht)
   const cloud = useCloudAccount(fullscreen);
+  // Zugang nur mit Kauf. Wer die App schon vorher auf dem Handy genutzt hat, nutzt sie dort weiter.
+  const zugang = useZugang(cloud, () => {
+    const v = load(APP_STORE);
+    if (!v || !Array.isArray(v.sleeps)) return false;
+    const own = [v, ...(v.others || [])].some((k) => ["sleeps", "feeds", "diapers", "growth"].some((c) => (k[c] || []).some((x) => x && !x.ex)));
+    return own || (!v.setup && !v.isSample);
+  });
+  const zu = zugang.stand !== "offen";
   const push = usePush(cloud, napHint);
   const [syncState, setSyncState] = useState("aus");
   const [invite, setInvite] = useState(null); // Einladungscode aus dem Link
@@ -490,7 +501,14 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
       if (keep) setName(keep.slice(0, 30));
     } catch (e) { if (f) setName(f.slice(0, 30)); }
     const t = Date.now();
-    const v = load(STORE);
+    let v = load(STORE);
+    if (!fullscreen) {
+      // Wer im Muster schon früher eigene Einträge gemacht hat, behält sie und kann dort weitermachen
+      const own = (k, list) => list.some((c) => (k[c] || []).some((x) => x && !x.ex));
+      const alt = !!v && Array.isArray(v.sleeps) && ([v, ...(v.others || [])].some((k) => own(k, ["sleeps", "feeds", "diapers", "growth"]) || own(momenteStore.get(k.kidId || k.id || "muster") || {}, ["miles", "diary"])) || own(v, ["todos"]));
+      if (!alt) v = null;
+      setProbe(!alt); momenteStore.probe(!alt);
+    }
     if (v && Array.isArray(v.sleeps)) {
       setBaby(v.baby ?? "Mila"); setBirth(v.birth ?? (v.setup ? "" : isoDate(t - 162 * DAY))); setSetup(fullscreen ? v.setup || null : null); setBy(v.by || "papa");
       setSleeps(v.sleeps); setSleepStart(v.sleepStart ?? null); setFeeds(v.feeds || []); setDiapers(v.diapers || []);
@@ -535,9 +553,9 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
   // Jede Änderung sofort auf dem Gerät sichern
   useEffect(() => {
     if (!ready) return;
-    setPersist(store(STORE, { setup, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen, kidId, others, reminders, napHint, remDone }));
+    if (!probe) setPersist(store(STORE, { setup, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen, kidId, others, reminders, napHint, remDone }));
     if (syncRef.current) syncRef.current.localChanged();
-  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen, kidId, others, reminders, napHint, remDone, setup]);
+  }, [ready, baby, birth, by, sleeps, sleepStart, feeds, diapers, feedRun, fav, done, isSample, todos, night, photo, sampleDay, growth, lastSeen, kidId, others, reminders, napHint, remDone, setup, probe]);
   const resetTo = (kind) => {
     if (kind === "leer") {
       // Ohne Verbindung zur Familie nur hier löschen – beim nächsten Anmelden gilt wieder der Stand der Familie
@@ -666,7 +684,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     setOthers(list.filter((k) => k !== active).map(toKid));
   };
   useEffect(() => {
-    if (!ready || !cloud.sb || !cloud.member) return undefined;
+    if (!ready || !cloud.sb || !cloud.member || zu) return undefined; // ohne Zugang ruht der Abgleich, nichts geht verloren
     const sync = new CloudSync(cloud.sb, cloud.member.family_id, { getItems: toItems, applyItems, onStatus: setSyncState });
     const fresh = freshRef.current || (!sync.known && !createdRef.current);
     freshRef.current = false; createdRef.current = false;
@@ -674,7 +692,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     sync.start({ fresh });
     const unsub = momenteStore.subscribe((_k, _d, from) => { if (from === "ui") sync.localChanged(); });
     return () => { unsub(); sync.stop(); if (syncRef.current === sync) syncRef.current = null; setSyncState("aus"); };
-  }, [ready, cloud.sb, cloud.member && cloud.member.family_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, cloud.sb, cloud.member && cloud.member.family_id, zu]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const w = cloud.member && cloud.member.who; if (w === "papa" || w === "mama") setBy(w); }, [cloud.member && cloud.member.who]); // eslint-disable-line react-hooks/exhaustive-deps
   // Beispieldaten entfernen, bevor echte Daten mit der Familie geteilt werden
   const dropSample = () => {
@@ -685,10 +703,11 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
     [kidId, ...others.map((k) => k.id)].forEach((id) => { const m = momenteStore.get(id); if (m) momenteStore.set(id, { miles: own(m.miles), diary: own(m.diary), teeth: m.teeth || {} }, "cloud"); });
   };
   const startFamily = async (who) => { dropSample(); createdRef.current = true; try { await cloud.createFamily(who); } catch (e) { createdRef.current = false; throw e; } };
+  const dropInvite = () => { setInvite(null); try { window.localStorage.removeItem("babytakt-einladung"); } catch (e) { /* egal */ } };
   const joinFamily = async (code, who) => {
     freshRef.current = true;
     try { await cloud.joinFamily(code, who); } catch (e) { freshRef.current = false; throw e; }
-    setInvite(null); try { window.localStorage.removeItem("babytakt-einladung"); } catch (e) { /* egal */ }
+    dropInvite();
   };
   const leaveCloud = async (kind) => {
     const sync = syncRef.current;
@@ -1306,14 +1325,16 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         </div>
       )}
 
+      {zu && now && <BabytaktSperre zugang={zugang} cloud={cloud} by={by} invite={invite} onNoInvite={dropInvite} konto={{ fuerName: name, onCreate: startFamily, onJoin: joinFamily, onLeave: leaveCloud }} />}
+
       {/* ======================= NACHTMODUS ======================= */}
-      {setup && now && (
+      {!zu && setup && now && (
         <BabytaktStart step={setup} setStep={setSetup} baby={baby} setBaby={setBaby} birth={birth} setBirth={(v) => { setBirth(v); setTipAge(null); }}
           today={isoDate(now)} maxBirth={isoDate(now + 300 * DAY)} by={by} setBy={setBy} cloud={cloud} syncState={syncState} invite={invite}
-          konto={{ fuerName: name, onCreate: startFamily, onJoin: joinFamily, onLeave: leaveCloud }}
+          konto={{ fuerName: name, onCreate: startFamily, onJoin: joinFamily, onLeave: leaveCloud, zugang }}
           onDone={() => { setSetup(null); go("schlaf"); }} onSample={() => { fillSample(Date.now()); setSetup(null); go("schlaf"); }} />
       )}
-      {!setup && nightOn && (
+      {!zu && !setup && nightOn && (
         <div className="bt-night">
           <div className="bt-ntop">
             {photo ? <Avatar size={34} /> : <BabytaktLogo size={30} />}
@@ -1387,7 +1408,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
         </div>
       )}
 
-      {!setup && !nightOn && (
+      {!zu && !setup && !nightOn && (
         <>
           <div className="bt-top">
             <div className="bt-brand">
@@ -1529,7 +1550,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
             )}
 
             {/* ======================= WEHEN ======================= */}
-            {tab === "wehen" && <BabytaktWehen />}
+            {tab === "wehen" && <BabytaktWehen probe={probe} />}
 
             {/* ======================= SCHLAF ======================= */}
             {now && tab === "schlaf" && (
@@ -2114,7 +2135,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 {cloud.enabled && (
                   <>
                     <span className="bt-cap">Gemeinsam tracken</span>
-                    <BabytaktKonto cloud={cloud} syncState={syncState} by={by} invite={invite} fuerName={name} onCreate={startFamily} onJoin={joinFamily} onLeave={leaveCloud} />
+                    <BabytaktKonto cloud={cloud} syncState={syncState} by={by} invite={invite} fuerName={name} zugang={zugang} onCreate={startFamily} onJoin={joinFamily} onLeave={leaveCloud} />
                   </>
                 )}
                 <span className={"bt-cap" + (cloud.enabled ? " sp" : "")}>Eure Kinder</span>
@@ -2177,6 +2198,7 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                 <p className="bt-hint small">
                   {cloud.member
                     ? "Eure Einträge werden verschlüsselt übertragen, auf einem Server in Frankfurt gespeichert und mit eurer Familie geteilt. Eine Kopie liegt auf diesem Handy, damit ihr auch ohne Internet eintragen könnt. Wehen, Einschlafgeräusche und eure Einstellungen bleiben nur auf diesem Handy."
+                    : probe ? "Das hier ist ein Muster zum Ausprobieren. Was ihr eintragt, ist nach dem Neuladen der Seite wieder weg."
                     : persist ? "Alles wird automatisch auf diesem Handy gespeichert – ohne Konto wird nichts übertragen." : "Speichern ist in diesem Browser gerade nicht möglich (z. B. im privaten Modus)."}
                   {isSample ? " Gerade seht ihr eine Beispielwoche." : ""}
                 </p>
@@ -2192,6 +2214,8 @@ export default function Babytakt({ fullscreen = false, initialName = null }) {
                   </div>
                 ) : fullscreen ? (
                   <button className="bt-act soft bt-gap" onClick={isSample ? startOwn : () => setConfirm("leer")}>{isSample ? "Mit eurem Baby starten" : "Alle Einträge löschen"}</button>
+                ) : probe ? (
+                  <button className="bt-act soft bt-gap" onClick={() => setConfirm("beispiel")}>Beispielwoche neu laden</button>
                 ) : (
                   <div className="bt-two">
                     <button className="bt-act" onClick={() => setConfirm("leer")}>Leer starten</button>

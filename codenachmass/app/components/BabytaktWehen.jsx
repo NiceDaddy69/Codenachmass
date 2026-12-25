@@ -5,12 +5,13 @@ import { useEffect, useState } from "react";
 // Gedacht auch für den Partner, damit die Gebärende nicht selbst tippen muss.
 // Speichert nur auf dem Gerät (eigener Schlüssel, unabhängig vom Kind).
 const KEY = "babytakt-wehen";
+let probeStand = {}; // im Muster: nur bis zum Neuladen gemerkt
 const pad = (n) => String(n).padStart(2, "0");
 const clock = (ts) => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 
-export default function BabytaktWehen() {
+export default function BabytaktWehen({ probe = false }) {
   const [list, setList] = useState([]); // { id, s, e }
   const [run, setRun] = useState(null); // Start der laufenden Wehe
   const [now, setNow] = useState(null);
@@ -18,10 +19,10 @@ export default function BabytaktWehen() {
   const [confirm, setConfirm] = useState(false);
 
   useEffect(() => {
-    try { const v = JSON.parse(window.localStorage.getItem(KEY) || "{}"); if (Array.isArray(v.list)) setList(v.list); if (v.run) setRun(v.run); } catch (e) { /* egal */ }
+    try { const v = probe ? probeStand : JSON.parse(window.localStorage.getItem(KEY) || "{}"); if (Array.isArray(v.list)) setList(v.list); if (v.run) setRun(v.run); } catch (e) { /* egal */ }
     setNow(Date.now()); setReady(true);
-  }, []);
-  useEffect(() => { if (ready) { try { window.localStorage.setItem(KEY, JSON.stringify({ list, run })); } catch (e) { /* egal */ } } }, [ready, list, run]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ready && probe) probeStand = { list, run }; else if (ready) { try { window.localStorage.setItem(KEY, JSON.stringify({ list, run })); } catch (e) { /* egal */ } } }, [ready, list, run, probe]);
   useEffect(() => { const iv = setInterval(() => setNow(Date.now()), run ? 1000 : 15000); return () => clearInterval(iv); }, [run]);
 
   if (!now) return <p className="bt-hint">Wird geladen …</p>;

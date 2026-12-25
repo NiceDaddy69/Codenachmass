@@ -63,7 +63,7 @@ export default function MusterBabytakt({ searchParams }) {
               <a href={appUrl} className="btn appbtn">Babytakt als App öffnen →</a>
             </div>
             <a href={WA} target="_blank" rel="noopener noreferrer" className="btn">Schreib mir, was du davon hältst</a>
-            <p className="note">Muster zur Veranschaulichung mit Orientierungs- und Beispielwerten. Kein medizinischer Rat. Deine Eingaben werden nur auf deinem Gerät gespeichert und nicht übertragen. Unter „Baby“ kannst du leer starten oder die Beispielwoche wieder laden.</p>
+            <p className="note">Muster zur Veranschaulichung mit Orientierungs- und Beispielwerten. Kein medizinischer Rat. Deine Eingaben werden weder gespeichert noch übertragen und sind nach dem Neuladen der Seite wieder weg.</p>
           </div>
           <Babytakt initialName={fuer} />
         </div>

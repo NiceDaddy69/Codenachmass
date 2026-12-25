@@ -65,12 +65,16 @@ export default function Datenschutz() {
           noch an mich oder Dritte übertragen</strong>.
         </p>
         <p style={P}>
-          Das Muster-Produkt „Babytakt“ (unter /muster/babytakt) speichert Ihre Eingaben, etwa
-          Schlaf-, Mahlzeiten- und Windeleinträge, Abpumpmengen, Körpertemperatur, Medikamente und Impfungen, To-dos, Erinnerungen, Gewicht und Größe, Meilensteine, Tagebucheinträge und Zähne, aufgezeichnete Wehen, Name, Geburtsdatum und auf Wunsch Fotos des Babys – bei mehreren Kindern für jedes Kind, <strong>ausschließlich
-          lokal im Speicher Ihres Browsers</strong> (localStorage), damit sie beim nächsten Öffnen
-          noch da sind. Diese Daten werden <strong>nicht an mich oder Dritte übertragen</strong>.
-          Sie können sie in der Anwendung unter „Baby“ jederzeit löschen oder über die Einstellungen
-          Ihres Browsers entfernen.
+          Das Muster-Produkt „Babytakt“ (unter /muster/babytakt) zeigt eine Beispielwoche. Was Sie dort
+          eingeben, wird <strong>weder gespeichert noch an mich oder Dritte übertragen</strong>. Haben Sie das
+          Muster schon früher mit eigenen Einträgen genutzt, bleiben diese lokal im Speicher Ihres Browsers.
+        </p>
+        <p style={P}>
+          Die Babytakt-App (unter /babytakt) speichert Ihre Eingaben, etwa
+          Schlaf-, Mahlzeiten- und Windeleinträge, Abpumpmengen, Körpertemperatur, Medikamente und Impfungen, To-dos, Erinnerungen, Gewicht und Größe, Meilensteine, Tagebucheinträge und Zähne, aufgezeichnete Wehen, Name, Geburtsdatum und auf Wunsch Fotos des Babys – bei mehreren Kindern für jedes Kind,
+          im Speicher Ihres Browsers (localStorage), damit sie beim nächsten Öffnen noch da sind. Ohne Konto
+          werden diese Einträge <strong>nicht an mich oder Dritte übertragen</strong>. Sie können sie in der App unter
+          „Kinder &amp; Profil“ löschen oder über die Einstellungen Ihres Browsers entfernen.
         </p>
         <p style={P}>
           <strong>Optionales Konto in der Babytakt-App (unter /babytakt).</strong> Wenn Sie sich in der
@@ -103,6 +107,14 @@ export default function Datenschutz() {
           Die Daten werden gespeichert, bis Sie Ihr Konto löschen oder die Familie verlassen. Verlässt
           die letzte Person eine Familie, werden alle Einträge dieser Familie gelöscht. Eine Kopie
           bleibt auf Ihrem Gerät, bis Sie sie in der App oder über die Browsereinstellungen entfernen.
+        </p>
+        <p style={P}>
+          <strong>Kauf von Babytakt.</strong> Der Verkauf läuft über Digistore24 (Digistore24 GmbH), dort
+          geben Sie Ihre Zahlungsdaten ein. Digistore24 meldet mir Ihre E-Mail-Adresse, die Bestellnummer,
+          die Produktnummer, die Nummer der Zahlung und ob der Kauf bezahlt, zurückgegeben oder
+          zurückgebucht wurde. Damit schalte ich den Zugang für Ihre Familie frei. Diese Angaben speichere
+          ich bei Supabase; sie bleiben auch nach dem Löschen des Kontos gespeichert, damit Sie Ihren Kauf
+          weiter nutzen können. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Erfüllung des Vertrags).
         </p>
         <p style={P}>
           <strong>Mitteilungen aufs Handy (optional, nur mit Konto).</strong> Wenn Sie unter

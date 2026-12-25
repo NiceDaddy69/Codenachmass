@@ -16,6 +16,7 @@ export class Server {
     this.items = new Map(); this.familien = []; this.mitglieder = [];
     this.kanaele = new Set(); this.warten = []; this.nr = 0;
     this.schreibzugriffe = []; // Protokoll aller angekommenen Zeilen
+    this.pflicht = false; this.bezahlt = new Set(); // Kaufpflicht (babytakt-kauf.sql) und Familien mit Kauf
   }
 
   // ---------- Zeit
@@ -31,6 +32,7 @@ export class Server {
   familie(id, code = "abc123def456") { this.familien.push({ id, invite_code: code, created_at: this.stempel() }); return id; }
   beitreten(family_id, user_id, who) { if (!this.istMitglied(family_id, user_id)) this.mitglieder.push({ family_id, user_id, who, joined_at: this.stempel() }); }
   istMitglied(fid, uid) { return this.mitglieder.some((m) => m.family_id === fid && m.user_id === uid); }
+  frei(fid) { return !this.pflicht || this.bezahlt.has(fid); }
   zeile(coll, id) { return this.items.get(`${coll}|${id}`); }
   // Alle nicht gelöschten Einträge einer Art
   liste(coll) { return [...this.items.values()].filter((r) => r.coll === coll && !r.deleted).map((r) => kopie(r.data)); }
@@ -92,7 +94,7 @@ export class Server {
           const liste = kopie([].concat(rows));
           return anfrage(() => {
             if (tabelle !== "items") return { error: null };
-            if (liste.some((r) => !server.istMitglied(r.family_id, uid()))) return { error: { code: "42501", message: "new row violates row-level security policy" } };
+            if (liste.some((r) => !server.istMitglied(r.family_id, uid()) || !server.frei(r.family_id))) return { error: { code: "42501", message: "new row violates row-level security policy" } };
             server.schreiben(liste, user.id);
             return { error: null };
           });
@@ -109,6 +111,10 @@ export class Server {
           const id = server.familie(`fam-${server.familien.length + 1}`);
           server.beitreten(id, uid(), p.p_who);
           return { data: id, error: null };
+        }
+        if (name === "babytakt_zugang") {
+          const m = server.mitglieder.find((x) => x.user_id === uid());
+          return { data: { pflicht: server.pflicht, user: uid(), frei: !server.pflicht || (!!m && server.frei(m.family_id)), bestand: false }, error: null };
         }
         return { error: { message: `nicht nachgebaut: ${name}` } };
       }),

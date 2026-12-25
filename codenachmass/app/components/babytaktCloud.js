@@ -45,15 +45,18 @@ const fam = {
 // Speicher meldet Änderungen, damit Abgleich und Anzeige voneinander erfahren.
 const mkey = (kid) => `babytakt-momente-${kid}`;
 const msubs = new Set();
+let mprobe = null; // im Muster: nur im Arbeitsspeicher, nach dem Neuladen wieder weg
 export const momenteStore = {
-  get(kid) { try { return JSON.parse(window.localStorage.getItem(mkey(kid)) || "null"); } catch (e) { return null; } },
+  probe(an) { mprobe = an ? {} : null; },
+  get(kid) { if (mprobe) return mprobe[kid] || null; try { return JSON.parse(window.localStorage.getItem(mkey(kid)) || "null"); } catch (e) { return null; } },
   set(kid, data, from = "ui") {
     let ok = true;
-    try { window.localStorage.setItem(mkey(kid), JSON.stringify(data)); } catch (e) { ok = false; }
+    if (mprobe) mprobe[kid] = data;
+    else try { window.localStorage.setItem(mkey(kid), JSON.stringify(data)); } catch (e) { ok = false; }
     msubs.forEach((f) => f(kid, data, from));
     return ok;
   },
-  remove(kid) { try { window.localStorage.removeItem(mkey(kid)); } catch (e) { /* egal */ } msubs.forEach((f) => f(kid, null, "ui")); },
+  remove(kid) { if (mprobe) delete mprobe[kid]; else try { window.localStorage.removeItem(mkey(kid)); } catch (e) { /* egal */ } msubs.forEach((f) => f(kid, null, "ui")); },
   subscribe(f) { msubs.add(f); return () => msubs.delete(f); },
 };
 

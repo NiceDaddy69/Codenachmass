@@ -41,7 +41,7 @@ export function Kaufleiste({ preis }) {
     return () => io.disconnect();
   }, []);
   return (
-    <div className={`${css.leiste} ${zeigen ? css.leisteAn : ""}`} inert={zeigen ? undefined : ""}>
+    <div className={`${css.leiste} ${zeigen ? css.leisteAn : ""}`} inert={!zeigen}>
       <span><strong>{preis}</strong> einmalig</span>
       <a href="#angebot" className={css.knopf}>Zum Angebot</a>
     </div>

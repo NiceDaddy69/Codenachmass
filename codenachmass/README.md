@@ -40,7 +40,7 @@ Ablauf: Digistore24 meldet den Kauf an `/api/babytakt-kauf`, die Datenbank ordne
 4. **Digistore24, Einstellungen > Integrationen (IPN):** neue Verbindung „Generic“, Adresse `https://www.codenachmass.de/api/babytakt-kauf`, dasselbe Passwort wie oben, Produkt Babytakt, Ereignisse Zahlung, Rückgabe und Rückbuchung, Zeitpunkt vor der Weiterleitung zur Danke-Seite. „Verbindung testen“ muss „OK“ melden.
 5. **Digistore24, Produkt:** Als Zugangslink `https://www.codenachmass.de/babytakt` hinterlegen.
 6. **Testkauf machen**, danach Testkäufe löschen: `delete from public.babytakt_kaeufe where test;`
-7. **Verkaufsseite:** Link zur Kasse in `app/herrgeis/angebot.js` eintragen und Entwurf ausschalten.
+7. **Verkaufsseite:** Link zur Kasse in `app/herrgeis/angebot.js` eintragen. Damit wird der Kaufen-Knopf aktiv und die Seite für Suchmaschinen freigegeben.
 8. **Einschalten:** `update public.babytakt_kauf_config set pflicht = true where id = 1;` (mit `false` wieder aus). Familien, die es bis dahin gibt, behalten ihren Zugang.
 
 Zugang von Hand vergeben: `update public.families set bestand = true where id = '…';`

@@ -3,13 +3,9 @@
 .seite h1,.seite h2{text-wrap:balance}
 .seite h2{font-size:clamp(27px,4.4vw,38px);line-height:1.14}
 .seite :focus-visible{outline-color:var(--blau)}
-.entwurf{position:sticky;top:0;z-index:5;background:#F9D3A6;color:#4A2C0A;font-size:14px;line-height:1.4;padding:9px 20px;text-align:center}
-.entwurf a{text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 
 .knopf{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:14px 26px;border-radius:18px;background:var(--blau);color:#fff;font-weight:600;font-size:17px;line-height:1.25;text-align:center;transition:background .15s}
 .knopf:hover{background:#2C3368}
-.leise{background:transparent;color:var(--blau);box-shadow:inset 0 0 0 1.5px var(--flieder)}
-.leise:hover{background:#E9ECFB}
 .klein{font-size:14.5px;line-height:1.5;color:var(--leise)}
 
 /* Nacht */
@@ -19,6 +15,7 @@
 .marke{display:flex;align-items:center;gap:12px;margin-bottom:44px}
 .marke strong{display:block;font-family:var(--disp);font-size:21px;line-height:1.15;letter-spacing:-.02em}
 .marke span{display:block;font-size:14px;line-height:1.3;color:#C9BBD0}
+.beispiel{display:inline-block;margin-bottom:18px;padding:6px 13px;border-radius:999px;background:var(--nachtFlaeche);color:#DCCFD6;font-size:14.5px;line-height:1.4;font-weight:500}
 .zeit{font-family:var(--disp);font-weight:600;font-size:22px;line-height:1;font-variant-numeric:tabular-nums;color:var(--blau);margin-bottom:12px}
 .zeit span{font-size:.7em;font-weight:500}
 .nacht .zeit{color:var(--haut)}
@@ -41,6 +38,8 @@
 
 /* Tag */
 .tag{background:linear-gradient(180deg,#FFE9DD 0%,#FFF6EF 14%,#F4F6FE 36%,#FFFDFC 56%,#F1ECFA 78%,#FFFDFC 100%);padding:20px 24px 40px}
+.auftakt{max-width:992px;margin:0 auto;padding:16px 0 12px}
+.auftakt p{max-width:33em}
 .moment{max-width:992px;margin:0 auto;padding:44px 0;display:grid;gap:34px}
 .moment .worte p:not(.zeit){margin-top:14px;max-width:33em}
 .probe{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
@@ -56,13 +55,11 @@
 .drin dd{margin:2px 0 0;color:var(--leise);font-size:16px}
 .jan{display:grid;gap:28px}
 .foto{width:100%;max-width:260px;aspect-ratio:1;object-fit:cover;border-radius:28px}
-.platz{border:2px dashed #D9A35F;border-radius:18px;background:#FFF7EC;color:#6B4213;padding:16px 18px;font-size:16px;line-height:1.5}
-.foto.platz{display:grid;place-items:center;text-align:center;padding:24px}
-.jan h2 + p{margin-top:18px}
-.jan p + p{margin-top:12px}
+.warum h2 + p{margin-top:18px}
+.warum p + p{margin-top:12px}
 .name{font-family:var(--disp);font-weight:600;color:var(--blau)}
 
-.angebot{background:#F1F3FD;padding:56px 24px;display:grid;gap:44px;scroll-margin-top:44px}
+.angebot{background:#F1F3FD;padding:56px 24px;display:grid;gap:44px}
 .karte{width:100%;max-width:440px;margin:0 auto;background:#fff;border-radius:32px;padding:30px 26px;box-shadow:0 20px 50px rgba(59,67,128,.13)}
 .karte h2{font-size:25px;margin-top:16px}
 .preis{font-family:var(--disp);font-weight:600;font-size:54px;line-height:1.1;letter-spacing:-.03em;margin-top:12px}
@@ -70,14 +67,13 @@
 .karte li{position:relative;padding:6px 0 6px 30px}
 .karte li::before{content:"";position:absolute;left:3px;top:12px;width:13px;height:7px;border-left:2.5px solid #6673C4;border-bottom:2.5px solid #6673C4;transform:rotate(-45deg)}
 .karte .knopf{width:100%}
-.karte .knopf ~ p{margin-top:14px}
-.karte .platz{font-size:14.5px;scroll-margin-top:40vh}
-.karte .platz:target{background:#F9D3A6}
+.bald{padding:15px 26px;border-radius:18px;background:#E9ECFB;color:var(--blau);font-weight:600;text-align:center}
+.karte .knopf ~ p,.bald + p{margin-top:14px}
 .danach{width:100%;max-width:440px;margin:0 auto}
 .danach h2{font-size:25px}
-.danach ol,.freigabe ol{margin:14px 0 0;padding-left:1.3em}
-.danach li,.freigabe li{padding:7px 0 7px 4px}
-.danach li::marker,.freigabe li::marker{font-weight:600}
+.danach ol{margin:14px 0 0;padding-left:1.3em}
+.danach li{padding:7px 0 7px 4px}
+.danach li::marker{font-weight:600}
 
 .fragen{margin-top:20px;max-width:720px}
 .fragen details{border-top:1px solid var(--linie)}
@@ -88,14 +84,6 @@
 .fragen details[open] summary::after{transform:translateY(2px) rotate(225deg)}
 .fragen p{padding:0 28px 18px 0;color:var(--leise)}
 
-.freigabe{background:#F9D3A6;color:#4A2C0A;padding:52px 24px;scroll-margin-top:36px}
-.freigabe > div{max-width:720px;margin:0 auto}
-.nur{font-size:15px;margin-bottom:10px}
-.antwort{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
-.freigabe .knopf{background:#4A2C0A}
-.freigabe .knopf:hover{background:#321D05}
-.freigabe .leise{background:transparent;color:#4A2C0A;box-shadow:inset 0 0 0 1.5px #A66D2C}
-.freigabe .leise:hover{background:#F4C48D}
 
 .fuss{padding:30px 24px 110px;text-align:center;font-size:14.5px;line-height:1.5;color:var(--leise)}
 .fuss p + p{margin-top:10px}

@@ -1,5 +1,5 @@
 import BabytaktLogo from "../components/BabytaktLogo";
-import { ANGEBOT as A, ENTWURF, WA_AENDERN, WA_JA } from "./angebot";
+import { ANGEBOT as A, IM_VERKAUF } from "./angebot";
 import { Hoerprobe, Kaufleiste } from "./Extras";
 import css from "./seite.module.css";
 
@@ -8,7 +8,7 @@ const bild = { url: "/babytakt-teilen.jpg", width: 1200, height: 630, alt: "Baby
 export const metadata = {
   title: `Babytakt mit ${A.name}`,
   description: beschreibung,
-  robots: { index: !ENTWURF, follow: !ENTWURF },
+  robots: { index: IM_VERKAUF, follow: IM_VERKAUF },
   icons: { icon: "/babytakt-icon.svg", apple: "/babytakt-180.png" },
   openGraph: { title: `Babytakt mit ${A.name}`, description: beschreibung, siteName: "Babytakt", type: "website", locale: "de_DE", images: [bild] },
   twitter: { card: "summary_large_image", title: `Babytakt mit ${A.name}`, description: beschreibung, images: [bild.url] },
@@ -21,6 +21,9 @@ const DRIN = [
   ["Erinnerungen", "Zum Beispiel ans Vitamin D, auch als Mitteilung aufs Handy."],
   ["Über 20 Tipps", "Zu Schlaf, Essen und Papa-Alltag, passend zum Alter."],
   ["Wachstumskurve", "Gewicht und Größe aus dem gelben Heft."],
+  ["Gesundheit", "Temperatur, Medikamente und Impfungen mit Datum und Uhrzeit festhalten."],
+  ["Abpumpen", "Menge und Seite in ein paar Sekunden notiert."],
+  ["Abendroutine", "Eine kleine Liste zum Abhaken, damit der Abend gleich abläuft."],
   ["Bericht", "Eine Zusammenfassung als Text für Hebamme und Kinderarzt."],
   ["Wehentracker", "Schon vor der Geburt nützlich."],
   ["Mehrere Kinder", "Alle in einer App, ohne Aufpreis."],
@@ -29,7 +32,7 @@ const DRIN = [
 
 const FRAGEN = [
   ["Finde ich Babytakt im App Store?", "Nein. Babytakt öffnest du über einen Link und legst es dir über „Zum Home-Bildschirm“ aufs Handy. Danach startet es mit eigenem Symbol wie jede andere App."],
-  ["Auf welchen Handys läuft es?", "Auf iPhones und Android-Handys mit aktuellem Browser. Mitteilungen gehen auf dem iPhone ab iOS 16.4, wenn Babytakt auf dem Home-Bildschirm liegt."],
+  ["Auf welchen Handys läuft es?", "Auf iPhones ab iOS 16.4 und auf Android-Handys mit aktuellem Browser. Mitteilungen kommen auf dem iPhone an, wenn Babytakt auf dem Home-Bildschirm liegt."],
   ["Müssen wir zweimal kaufen?", "Nein. Ein Kauf reicht für eure Familie. Du lädst die anderen einfach per Link ein."],
   ["Wer sieht unsere Einträge?", "Nur du und die Personen, die du selbst einlädst. Die Daten werden verschlüsselt übertragen und in Frankfurt gespeichert. Dein Konto kannst du jederzeit in der App löschen."],
   ["Wie genau ist die Schlaf-Vorhersage?", "Am Anfang richtet sie sich nach dem Alter. Nach ein paar Tagen mit Einträgen lernt Babytakt euren eigenen Rhythmus. Es bleibt ein Richtwert, dein Blick aufs Baby zählt mehr."],
@@ -61,12 +64,11 @@ function Moment({ zeit, titel, bild: b, alt, children, dazu }) {
 export default function Verkaufsseite() {
   return (
     <main className={css.seite}>
-      {ENTWURF && <p className={css.entwurf}><strong>Entwurf für Jan.</strong> Noch nicht veröffentlicht. <a href="#jan">Was ich von dir brauche</a></p>}
-
       <header className={css.nacht}>
         <div className={css.kopf}>
           <div className={css.worte}>
             <div className={css.marke}><BabytaktLogo size={44} /><div><strong>Babytakt</strong><span>mit {A.name}</span></div></div>
+            <p className={css.beispiel}>Ein Beispieltag mit Babytakt</p>
             <p className={css.zeit}>02:20<span> Uhr</span></p>
             <h1>Wann hat sie zuletzt getrunken?</h1>
             <p className={css.vor}>Babytakt ist die App fürs erste Jahr mit Baby. Ihr tippt Schlaf, Trinken und Windeln kurz ein. Dann wisst ihr beide, was zuletzt war und was als Nächstes kommt.</p>
@@ -79,6 +81,10 @@ export default function Verkaufsseite() {
       <div className={css.daemmerung} aria-hidden="true" />
 
       <div className={css.tag}>
+        <div className={css.auftakt}>
+          <p><strong>So kann ein Tag mit Babytakt aussehen.</strong> Mila ist fünf Monate alt und unser Beispielbaby. Ihre Uhrzeiten und Einträge sind erfunden, die Bilder kommen direkt aus der App.</p>
+        </div>
+
         <Moment zeit="07:10" titel="Papa übernimmt, Mama schläft weiter." bild="morgen" alt="Kurzüberblick in Babytakt mit Mahlzeiten, Windeln und Schlaf der letzten 24 Stunden.">
           <p>Der Überblick zeigt, was in der Nacht los war: wann getrunken, gewickelt und geschlafen wurde. Dafür muss niemand geweckt werden.</p>
           <p>Jeder trägt auf dem eigenen Handy ein, der andere sieht es sofort.</p>
@@ -100,13 +106,18 @@ export default function Verkaufsseite() {
           <p>Vertippt? Jeder Eintrag lässt sich später ändern.</p>
         </Moment>
 
+        <Moment zeit="17:05" titel="Der erste Zahn ist zum ersten Mal zu sehen!" bild="zahn" alt="Zahnkarte in Babytakt: der erste von 20 Milchzähnen ist eingetragen, unten links in der Mitte.">
+          <p>Einmal auf die Stelle tippen, und der Zahn wächst in der Zahnkarte. Das Datum merkt sich Babytakt von allein.</p>
+          <p>So seht ihr auf einen Blick, welche der 20 Milchzähne schon da sind und welche meist als Nächstes kommen.</p>
+        </Moment>
+
         <Moment zeit="19:20" titel="Sie will einfach nicht einschlafen." bild="abend" alt="Soforthilfe in Babytakt, Schritt 1 von 7: Hunger?">
           <p>Die Soforthilfe geht mit dir Schritt für Schritt durch, was jetzt helfen kann. Dazu gibt es sechs Einschlafgeräusche mit Timer. Hör ruhig mal rein:</p>
           <Hoerprobe />
         </Moment>
 
-        <Moment titel="Und dann ist da der erste Zahn." bild="momente" alt="Meilensteine in Babytakt: erster Brei, dreht sich auf den Bauch, greift nach Spielzeug, erstes Lachen.">
-          <p>Das erste Lachen, der erste Brei, der erste Zahn: Meilensteine mit Foto, ein kleines Tagebuch und eine Zahnkarte halten fest, was ihr nicht vergessen wollt.</p>
+        <Moment zeit="20:45" titel="Mila schläft. Und ihr schaut noch mal zurück." bild="momente" alt="Meilensteine in Babytakt: erster Zahn am 14. Januar mit 5 Monaten, darunter erster Brei, dreht sich auf den Bauch, greift nach Spielzeug.">
+          <p>Der erste Zahn steht jetzt bei den Meilensteinen, neben dem ersten Lachen und dem ersten Brei. Mit Foto und einem kleinen Tagebuch haltet ihr fest, was ihr nicht vergessen wollt.</p>
         </Moment>
       </div>
 
@@ -117,14 +128,12 @@ export default function Verkaufsseite() {
         </dl>
       </section>
 
-      {(ENTWURF || A.text.length > 0) && (
-        <section className={`${css.block} ${css.jan}`}>
-          {A.foto ? <img src={A.foto} alt={A.name} className={css.foto} /> : <div className={`${css.foto} ${css.platz}`}>Hier kommt dein Foto hin, am besten mit Baby oder Trage</div>}
-          <div>
+      {A.text.length > 0 && (
+        <section className={`${css.block} ${A.foto ? css.jan : ""}`}>
+          {A.foto && <img src={A.foto} alt={A.name} className={css.foto} />}
+          <div className={css.warum}>
             <h2>Warum es Babytakt gibt</h2>
-            {A.text.length > 0
-              ? A.text.map((x) => <p key={x}>{x}</p>)
-              : <p className={css.platz}>Hier kommen drei, vier Sätze von dir, in deinen Worten. Zum Beispiel: Was war in den ersten Monaten am anstrengendsten? Was hättest du da gern gehabt? Was benutzt du in Babytakt am meisten?</p>}
+            {A.text.map((x) => <p key={x}>{x}</p>)}
             <p className={css.name}>{A.name}</p>
           </div>
         </section>
@@ -142,8 +151,9 @@ export default function Verkaufsseite() {
             <li>Für iPhone und Android</li>
             <li>Kein Abo, keine Werbung</li>
           </ul>
-          <a href={ENTWURF ? "#kasse" : A.kasse} className={css.knopf}>Jetzt kaufen</a>
-          {ENTWURF && <p className={css.platz} id="kasse">Im Entwurf noch ohne Funktion. Später öffnet sich hier die Kasse von Digistore24.</p>}
+          {IM_VERKAUF
+            ? <a href={A.kasse} className={css.knopf}>Jetzt kaufen</a>
+            : <p className={css.bald}>Bald erhältlich</p>}
           <p className={css.klein}>{A.rueckgabe} Rückgaberecht: Passt Babytakt nicht zu euch, bekommst du dein Geld zurück. Bezahlung, Rechnung und Rückgabe laufen über Digistore24.</p>
         </div>
         <div className={css.danach}>
@@ -162,25 +172,6 @@ export default function Verkaufsseite() {
           {FRAGEN.map(([f, a]) => <details key={f}><summary>{f}</summary><p>{a}</p></details>)}
         </div>
       </section>
-
-      {ENTWURF && (
-        <section className={css.freigabe} id="jan">
-          <div>
-            <p className={css.nur}>Nur für dich, Jan. Dieser Teil verschwindet vor dem Start.</p>
-            <h2>Passt das so für dich?</h2>
-            <ol>
-              <li><strong>Dein Name.</strong> Darf „mit {A.name}“ auf dieser Seite und in der App stehen?</li>
-              <li><strong>Dein Foto und deine Sätze.</strong> Oben ist der Platz dafür. Eine Sprachnachricht reicht, ich schreibe sie ab und du liest noch mal drüber.</li>
-              <li><strong>Der Preis.</strong> {A.preis} einmalig ist mein Vorschlag. Was würde deine Community zahlen?</li>
-              <li><strong>Alles andere.</strong> Klingt etwas nicht nach dir oder fehlt etwas? Sag es einfach.</li>
-            </ol>
-            <div className={css.antwort}>
-              <a href={WA_JA} target="_blank" rel="noopener noreferrer" className={css.knopf}>Passt so</a>
-              <a href={WA_AENDERN} target="_blank" rel="noopener noreferrer" className={`${css.knopf} ${css.leise}`}>Ich möchte etwas ändern</a>
-            </div>
-          </div>
-        </section>
-      )}
 
       <footer className={css.fuss}>
         <p>Babytakt gibt Orientierung und ist kein medizinischer Rat. Die Bilder zeigen die App mit Beispieldaten.</p>
